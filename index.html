@@ -8557,9 +8557,11 @@ Noah"
       return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"});
     }
 
-    function studentClassMessagesHTML
-... 363 bytes omitted ...
-8px;font-weight:900">📢 Infos de la classe</div>
+    function studentClassMessagesHTML(cls,seenSet=new Set()){
+      const messages=(cls.classMessages||[]).filter(m=>m.type!=="election_event").slice().sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
+      if(!messages.length) return `
+        <div class="box zq-v6-class-news zq-v6-class-news-empty" style="margin-top:24px;border:1px dashed #cbd5e1">
+          <div style="font-size:18px;font-weight:900">📢 Infos de la classe</div>
           <div class="muted" style="margin-top:5px">Aucun message du professeur pour le moment.</div>
         </div>
       `;
