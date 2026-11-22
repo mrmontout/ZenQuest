@@ -6781,7 +6781,10 @@ Noah"
         </div>`:""}
         <div class="zq-collective-star-result ${summary.classStarGained?"won":"missed"}">
           <span aria-hidden="true">${summary.classStarGained?"⭐":"☆"}</span>
-          <strong>Étoile collective ${summary.classStarGained?"gagnée":"non gagnée"}</strong>
+          <span class="zq-collective-star-copy">
+            <strong>Étoile collective ${summary.classStarGained?"gagnée":"non gagnée"}</strong>
+            <small>⭐ ${Number(summary.collectiveStarsTotal||0)} étoile${Number(summary.collectiveStarsTotal||0)>1?"s":""} collective${Number(summary.collectiveStarsTotal||0)>1?"s":""} gagnée${Number(summary.collectiveStarsTotal||0)>1?"s":""} au total</small>
+          </span>
           ${summary.classStarGained?'<i aria-hidden="true">✨</i>':""}
         </div>
         ${zqClassAnnouncement()?`<div style="margin:12px auto;padding:15px 20px;border-radius:18px;background:#fff7ed;border:3px solid #fb923c;color:#9a3412;text-align:center;font-size:clamp(20px,2.7vw,32px);font-weight:1000;line-height:1.2;white-space:pre-wrap">📣 ${escapeHTML(zqClassAnnouncement())}</div>`:""}
@@ -7206,6 +7209,7 @@ Noah"
         const lessonSummary={
           perfectNames,bonusPointNames,stayedAt20,levelUps,starNames,
           classStarGained:everyonePerfect,
+          collectiveStarsTotal:Number(cls.collectiveDiamonds||0)*MAX_COLLECTIVE_STARS+Number(cls.collectiveStars||0),
           climate:lessonClimate,
           scoreRows:cls.students
             .filter(s=>!s.isAbsent)
