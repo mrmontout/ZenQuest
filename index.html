@@ -1610,6 +1610,7 @@ Noah"
         <button class="btn outline teacher-tool-launch" data-target="teacherRulesBtn">📜 Règles</button>
         <button class="btn outline teacher-tool-launch" data-target="openHistoryBtn">🕘 Historique</button>
         <button class="btn outline teacher-tool-launch" data-target="averagesBtn">📊 Indices d’implication</button>
+        <button class="btn outline" id="zqOpenOfficialGrades">📋 Notes de trimestre</button>
         <button class="btn outline teacher-tool-launch" data-target="classAnalyticsBtn">📈 Analyse classe</button>
         <button class="btn outline teacher-tool-launch" data-target="resourcesBtn">📚 Ressources</button>
         <button class="btn outline" id="independentChallengeBtn">🎁 Publier un défi</button>
@@ -10338,6 +10339,7 @@ Noah"
               ${trackingUnread>0?`<span id="studentTrackingNotifBadge" title="${trackingUnread} nouveauté${trackingUnread>1?"s":""}" style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:5px;border-radius:999px;background:#dc2626;color:white;font-size:12px;font-weight:1000;box-shadow:0 2px 7px rgba(220,38,38,.28)">${trackingUnread>99?"99+":trackingUnread}</span>`:""}
             </button>
             <button type="button" id="studentHistoryTabBtn" style="flex:1;min-width:170px;position:relative">
+              ${window.zqOfficialGradeBadge?.(cls,student)||""}
               📚 Mes anciennes périodes
               ${historyUnread>0?`<span id="studentHistoryNotifBadge" title="${historyUnread} nouvelle${historyUnread>1?"s":""} période${historyUnread>1?"s":""} archivée${historyUnread>1?"s":""}" style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:5px;border-radius:999px;background:#dc2626;color:white;font-size:12px;font-weight:1000;box-shadow:0 2px 7px rgba(220,38,38,.28)">${historyUnread>99?"99+":historyUnread}</span>`:""}
             </button>
@@ -10774,7 +10776,8 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
           </div>
 
           <div id="studentHistoryPanel" style="display:none">
-            ${studentPeriodHistoryHTML(periodHistory,student.id)}
+            ${window.zqOfficialT1History?.(cls,student)||""}
+            <div class="zq-term-archives">${studentPeriodHistoryHTML(periodHistory,student.id)}</div>
           </div>
 
         </div>
@@ -11186,6 +11189,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       if(historyTabBtn) historyTabBtn.onclick=()=>{
         showStudentTab("history");
         markHistorySeen(periodHistory,student.id);
+        window.zqOfficialGradesSeen?.(cls,student);
         const badge=document.getElementById("studentHistoryNotifBadge");
         if(badge) badge.remove();
       };
@@ -14856,5 +14860,47 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
 <button type="button" id="zqUndoFloatingBtn" title="Actions récentes"
 style="display:none;position:fixed;right:18px;bottom:18px;z-index:5100000;border:0;border-radius:999px;padding:12px 16px;background:#0f172a;color:white;font-weight:1000;box-shadow:0 10px 30px rgba(15,23,42,.28);cursor:pointer;touch-action:manipulation">↩️ Annuler</button>
 <script src="./atelier-climat.js?v=2"></script>
+<dialog id="zqOfficialGradesDialog" style="width:min(92vw,800px);max-height:90vh;border:0;border-radius:18px;padding:24px;color:#143b34">
+<form method="dialog"><button class="btn outline">Fermer</button></form>
+<style>#zqOfficialGradesDialog::backdrop{background:#102e32aa}#zqT1Rows label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px;border-bottom:1px solid #ddd}#zqT1Rows input{width:7em}#zqT1Rows small{width:10em;text-align:right}</style>
+<h2>Notes de trimestre</h2>
+<p id="zqT1Class"></p>
+<label>Trimestre <select id="zqGradeTerm"><option value="1">Trimestre 1</option><option value="2">Trimestre 2</option><option value="3">Trimestre 3</option></select></label>
+<label>Date de publication <input id="zqT1Date" type="date"></label>
+<p class="muted">Saisie enregistrée sur cet appareil. Heure de Guyane. Case vide ou date à venir : « Bientôt disponible ».</p>
+<div id="zqT1Rows"></div>
+<p id="zqT1Status" role="status"></p>
+</dialog>
+<style>
+.zq-term-section{padding:clamp(14px,3vw,28px);border-radius:24px;background:linear-gradient(125deg,#103e38,#175a53);color:#fff;margin-bottom:20px}
+.zq-term-section h3{margin:0 0 16px;font-size:clamp(1.3rem,3vw,2rem);color:inherit}
+.zq-term-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;align-items:start}
+.zq-term-card{padding:16px;border:1px solid #73a39a;border-radius:18px;background:#e9f5f0;color:#17483e;min-height:150px}
+.zq-term-card.is-published{padding:0;overflow:hidden;background:linear-gradient(138deg,#fff7cf,#dcf7e7);border-color:#cef1ce}
+.zq-term-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#ffffffbb;font-size:24px;margin-bottom:8px}
+.zq-term-card strong{display:block;margin-top:5px;font-size:1.06rem}
+.zq-term-card.is-published strong{font-size:clamp(1.8rem,4vw,2.9rem);line-height:1.1;font-variant-numeric:tabular-nums}
+.zq-term-card summary{display:block;list-style:none;padding:16px;cursor:pointer}
+.zq-term-card summary::-webkit-details-marker{display:none}
+.zq-term-card summary:hover{background:#ffffff55}
+.zq-term-card summary:focus-visible{outline:3px solid #126d58;outline-offset:-4px}
+.zq-term-action{display:inline-block;margin-top:12px;padding:5px 10px;border-radius:20px;background:#17524a;color:white;font-size:.85rem;font-weight:750}
+.zq-term-action span:last-child,.zq-term-card[open] .zq-term-action span:first-child{display:none}
+.zq-term-card[open] .zq-term-action span:last-child{display:inline}
+.zq-term-feedback{position:relative;overflow:hidden;padding:14px 16px 18px;background:#fff;border-top:1px solid #cce4dc}
+.zq-term-feedback h4,.zq-term-feedback p{margin:0 0 8px}
+.zq-term-feedback small{display:block;color:#4d655f}
+.zq-term-confetti{position:absolute;inset:0;pointer-events:none}
+.zq-term-confetti i{position:absolute;top:-10px;left:var(--x);width:6px;height:9px;border-radius:2px;background:hsl(var(--hue) 78% 48%);opacity:0}
+.zq-term-archives{margin-top:16px}
+.zq-term-badge{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;border-radius:50%;background:#a72b47;color:white;font-size:.8rem;margin-inline:4px}
+@media(prefers-reduced-motion:no-preference){
+  .zq-term-card.is-published,.zq-term-card[open] .zq-term-feedback{animation:zq-note-in .45s ease-out both}
+  .zq-term-card[open] .zq-term-confetti i{animation:zq-note-confetti 1s var(--delay) ease-out both}
+}
+@keyframes zq-note-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes zq-note-confetti{15%{opacity:1}to{opacity:0;transform:translate(19px,120px) rotate(240deg)}}
+</style>
+<script src="./notes-t1-test.js?v=4"></script>
 </body>
 </html>
