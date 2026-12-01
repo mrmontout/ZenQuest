@@ -1,0 +1,28 @@
+.zq-rewards-setup,.zq-rewards-stage{border:0;box-sizing:border-box;color:#153b39}
+.zq-rewards-setup{width:min(36rem,calc(100% - 2rem));max-height:90dvh;padding:1.75rem;border-radius:1.5rem;background:#fbfffd;box-shadow:0 24px 80px #072f3150}
+.zq-rewards-setup::backdrop,.zq-rewards-stage::backdrop{background:#041e24cc}
+.zq-rewards-close{float:right}
+.zq-rewards-filters{display:flex;flex-wrap:wrap;gap:1rem}
+.zq-rewards-filters label{display:grid;gap:.3rem;font-weight:700}
+.zq-rewards-filters select{padding:.5rem;border:1px solid #adc9c0;border-radius:.6rem;font:inherit;background:white;color:inherit}
+#zqRewardsPreview li{padding:.32rem}
+.zq-rewards-stage{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:clamp(1rem,4vw,3rem);overflow:auto;text-align:center;color:#fff8df;background:radial-gradient(ellipse at 50% 15%,#195a60,#092b3c 60%,#071c2b)}
+.zq-rewards-stage .zq-rewards-close{position:absolute;top:1rem;right:1rem;background:#ecfffa;color:#12383b}
+#zqRewardsSubtitle{margin:2.6rem 0 .4rem;color:#bcf5e1;font-weight:800}
+#zqRewardsHeading{font-size:clamp(1.7rem,5vw,4rem);line-height:1.05;margin:0 0 1.4rem}
+#zqRewardsReveal{position:relative;display:grid;place-items:center;min-height:min(34dvh,17rem);margin-bottom:1.25rem}
+.zq-reward-hero{font-size:clamp(1.6rem,6vw,5rem);line-height:1.1;overflow-wrap:anywhere}
+.zq-reward-hero span{display:block;color:#ffdd85;font-size:.55em;margin-bottom:.6em}
+.zq-reward-podium{display:flex;flex-wrap:wrap;justify-content:center;align-items:end;gap:.65rem;width:min(64rem,100%)}
+.zq-reward-card{flex:1 1 8rem;min-width:0;padding:.85rem .55rem;border-radius:1rem;border:1px solid #ffffff45;background:#ffffff16;font-size:clamp(1rem,2.1vw,1.9rem);overflow-wrap:anywhere}
+.zq-reward-card[data-rank="1"]{background:#ffde8c;color:#302004;padding-block:1.55rem}
+.zq-reward-card[data-rank="2"],.zq-reward-card[data-rank="3"]{padding-block:1.2rem}
+.zq-reward-card span{display:block;font-size:.78em;margin-bottom:.35rem}
+#zqRewardsConfetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#zqRewardsConfetti i{position:absolute;top:-1rem;left:var(--x);width:.5rem;height:.8rem;background:var(--color);opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .zq-reward-hero,.zq-reward-podium{animation:zq-reward-in .5s ease-out both}
+  #zqRewardsConfetti i{animation:zq-reward-fall 1.6s var(--delay) ease-in both}
+}
+@keyframes zq-reward-in{from{opacity:0;transform:translateY(12px) scale(.93)}to{opacity:1;transform:none}}
+@keyframes zq-reward-fall{10%{opacity:1}to{opacity:0;transform:translate(3rem,80vh) rotate(350deg)}}

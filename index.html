@@ -1295,6 +1295,7 @@
       <button type="button" data-zq-v6-nav="projection">📺 <span>Projection</span></button>
       <button type="button" data-zq-v6-nav="classlife">🏫 <span>Vie de classe</span></button>
       <button type="button" data-zq-v6-nav="tools">🧰 <span>Outils</span></button>
+      <button type="button" id="zqRewardsOpen" data-zq-v6-nav="rewards">🏆 <span>Récompenses</span></button>
       <button type="button" data-zq-v6-nav="student">🧑🏽‍🎓 <span>Vue élève</span></button>
     </nav>
     <section class="zq-v6-home-dashboard" id="zqV6HomeDashboard">
@@ -14901,6 +14902,27 @@ style="display:none;position:fixed;right:18px;bottom:18px;z-index:5100000;border
 @keyframes zq-note-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes zq-note-confetti{15%{opacity:1}to{opacity:0;transform:translate(19px,120px) rotate(240deg)}}
 </style>
-<script src="./notes-t1-test.js?v=4"></script>
+<dialog id="zqRewardsSetup" class="zq-rewards-setup" aria-labelledby="zqRewardsTitle">
+  <form method="dialog"><button class="btn outline zq-rewards-close" aria-label="Fermer">✕</button></form>
+  <h2 id="zqRewardsTitle">🏆 Récompenses</h2>
+  <div class="zq-rewards-filters">
+    <label>Classe <select id="zqRewardsClass"></select></label>
+    <label>Trimestre <select id="zqRewardsTerm"><option value="1">Trimestre 1</option><option value="2">Trimestre 2</option><option value="3">Trimestre 3</option></select></label>
+  </div>
+  <p>Classement établi à partir des notes officielles saisies pour ce trimestre.</p>
+  <ol id="zqRewardsPreview"></ol>
+  <p id="zqRewardsHint" aria-live="polite"></p>
+  <button class="btn primary" id="zqRewardsStart">Lancer la cérémonie</button>
+</dialog>
+<dialog id="zqRewardsStage" class="zq-rewards-stage" aria-labelledby="zqRewardsHeading">
+  <form method="dialog"><button class="btn outline zq-rewards-close">Quitter</button></form>
+  <div id="zqRewardsConfetti" aria-hidden="true"></div>
+  <p id="zqRewardsSubtitle"></p>
+  <h2 id="zqRewardsHeading">Cérémonie des récompenses</h2>
+  <div id="zqRewardsReveal" aria-live="polite"></div>
+  <button class="btn primary" id="zqRewardsNext"></button>
+</dialog>
+<link rel="stylesheet" href="./rewards.css?v=1">
+<script src="./notes-t1-test.js?v=5"></script>
 </body>
 </html>

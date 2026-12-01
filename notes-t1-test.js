@@ -138,4 +138,126 @@
         '<div class="zq-term-feedback">' + (grade >= 15 ? '<span class="zq-term-confetti" aria-hidden="true">' + confetti + '</span>' : '') +
         '<h4>' + headline + '</h4><p>' + message + '</p><small>' + explanation + '</small></div></details>';
     }).join('') + '</div></section>';
+  const setup = el('zqRewardsSetup');
+  const stage = el('zqRewardsStage');
+  const classSelect = el('zqRewardsClass');
+  const rewardTerm = el('zqRewardsTerm');
+  const start = el('zqRewardsStart');
+  const next = el('zqRewardsNext');
+  const reveal = el('zqRewardsReveal');
+  const confettiBox = el('zqRewardsConfetti');
+  const medals = ['🥇', '🥈', '🥉'];
+  let ranking = [];
+  let winners = [];
+  let announced = 0;
+
+  function rankStudents(cls, trimester) {
+    const {grades = {}} = read(cls, trimester);
+    return cls.students
+      .map(student => ({student, grade:grades?.[student.id]}))
+      .filter(({grade}) => Number.isFinite(grade) && grade >= 0 && grade <= 20)
+      .sort((a,b) => b.grade - a.grade || a.student.name.localeCompare(b.student.name, 'fr'));
+  }
+
+  function rewardsClass() {
+    return state.classes[classSelect.selectedIndex];
+  }
+
+  function previewRewards() {
+    const cls = rewardsClass();
+    ranking = cls ? rankStudents(cls, rewardTerm.value) : [];
+    const items = ranking.slice(0, 5).map(({student, grade}) => {
+      const row = document.createElement('li');
+      row.textContent = student.name + ' · ' + display(grade);
+      return row;
+    });
+    el('zqRewardsPreview').replaceChildren(...items);
+    const tiedAtCutoff = ranking.length > 5 && ranking[4].grade === ranking[5].grade;
+    el('zqRewardsHint').textContent = tiedAtCutoff
+      ? 'Égalité à la 5e place. Les élèves à égalité sont départagés par ordre alphabétique du prénom.'
+      : (items.length ? items.length + ' élève(s) à récompenser.' : 'Aucune note officielle saisie pour ce trimestre sur ce navigateur.');
+    start.disabled = !items.length;
+  }
+
+  el('zqRewardsOpen').onclick = () => {
+    classSelect.replaceChildren(...state.classes.map(cls => new Option(cls.name, cls.id)));
+    if (currentClass()) classSelect.value = currentClass().id;
+    previewRewards();
+    setup.showModal();
+  };
+  classSelect.onchange = rewardTerm.onchange = previewRewards;
+
+  function winnerCard(winner, rank, isHero) {
+    const card = document.createElement('div');
+    card.className = isHero ? 'zq-reward-hero' : 'zq-reward-card';
+    card.dataset.rank = rank;
+    const label = document.createElement('span');
+    label.textContent = (medals[rank - 1] || '⭐') + ' ' + rank + (rank === 1 ? 're' : 'e') + ' place';
+    card.append(label, document.createTextNode(winner.avatar + ' ' + winner.name));
+    return card;
+  }
+
+  function resetCeremony() {
+    announced = 0;
+    confettiBox.replaceChildren();
+    reveal.textContent = '✨';
+    el('zqRewardsHeading').textContent = 'Cérémonie des récompenses';
+    next.textContent = 'Révéler la ' + winners.length + (winners.length === 1 ? 're' : 'e') + ' place';
+  }
+
+  function celebrate() {
+    for (let i = 0; i < 42; i++) {
+      const piece = document.createElement('i');
+      piece.style.setProperty('--x', Math.random() * 100 + '%');
+      piece.style.setProperty('--color', ['#ffd873','#6ce5ce','#ff97b0','#a2bcff'][i % 4]);
+      piece.style.setProperty('--delay', Math.random() * .5 + 's');
+      confettiBox.append(piece);
+    }
+  }
+
+  start.onclick = () => {
+    previewRewards();
+    if (!ranking.length) return;
+    winners = ranking.slice(0,5).map(({student}) => ({
+      name:student.name,
+      avatar:student.avatar || '🎓'
+    }));
+    el('zqRewardsSubtitle').textContent = rewardsClass().name + ' · Trimestre ' + rewardTerm.value;
+    setup.close();
+    resetCeremony();
+    stage.showModal();
+    next.focus();
+  };
+
+  next.onclick = () => {
+    if (announced > winners.length) {
+      resetCeremony();
+      return;
+    }
+    const rank = winners.length - announced++;
+    if (rank > 0) {
+      reveal.replaceChildren(winnerCard(winners[rank - 1], rank, true));
+      next.textContent = rank > 2 ? 'Révéler la ' + (rank - 1) + 'e place'
+        : rank === 2 ? 'Révéler la 1re place' : 'Voir le palmarès';
+      if (rank === 1) celebrate();
+      return;
+    }
+    const podium = document.createElement('div');
+    podium.className = 'zq-reward-podium';
+    for (const index of [3, 1, 0, 2, 4]) {
+      if (winners[index]) podium.append(winnerCard(winners[index], index + 1, false));
+    }
+    el('zqRewardsHeading').textContent = 'Bravo à vous !';
+    reveal.replaceChildren(podium);
+    next.textContent = 'Rejouer la cérémonie';
+  };
+
+  stage.addEventListener('close', () => {
+    winners = [];
+    reveal.replaceChildren();
+    confettiBox.replaceChildren();
+    previewRewards();
+    setup.showModal();
+    start.focus();
+  });
 })();
