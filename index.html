@@ -1356,11 +1356,13 @@
       <div>
         <strong>☁️ Supabase actif</strong>
         <div class="muted" style="margin-top:4px">Les classes et élèves affichés ici viennent maintenant de Supabase.</div>
+        <div id="teacherSyncError" role="status" hidden></div>
       </div>
       <div id="realtimeSyncStatus" style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:white;border:1px solid #a7f3d0;font-size:12px;font-weight:900">
         <span id="realtimeSyncDot" style="width:9px;height:9px;border-radius:50%;background:#f59e0b"></span>
         <span id="realtimeSyncText">Connexion au direct…</span>
       </div>
+      <button type="button" class="btn outline" id="teacherSyncNow">↻ Synchroniser</button>
     </div>
 
     <div class="controls">
@@ -11845,6 +11847,14 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
     let realtimeRefreshRunning=false;
     let realtimeRefreshPending=false;
     let lastRealtimeEventAt=0;
+    let teacherSyncFailed=false;
+
+    function setTeacherSyncError(error){
+      teacherSyncFailed=Boolean(error);
+      const message=document.getElementById("teacherSyncError");
+      message.hidden=!error;
+      message.textContent=error ? "⚠️ Données possiblement anciennes. "+(error.message||String(error)) : "";
+    }
 
     function setRealtimeStatus(mode,text){
       const wrap=document.getElementById("realtimeSyncStatus");
@@ -11875,6 +11885,8 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
     }
 
     async function refreshTeacherFromRealtime(){
+      if(document.body.dataset.zqRole!=="teacher") return;
+      if(localTeacherMutationDepth>0){ deferredRealtimeAfterMutation=true; return; }
       if(realtimeRefreshRunning){ realtimeRefreshPending=true; return; }
       realtimeRefreshRunning=true;
       const revisionAtStart=classSelectionRevision;
@@ -11892,11 +11904,14 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
         if(freshlyLoaded.some(c=>c.id===desiredClassId)){
           state.currentClassId=desiredClassId;
         }
-        setRealtimeStatus("live","Synchronisé en direct");
+        setTeacherSyncError(null);
+        setRealtimeStatus("live","Données synchronisées");
         render();
       }catch(err){
         console.error("REALTIME REFRESH ERROR",err);
+        setTeacherSyncError(err);
         setRealtimeStatus("error","Synchronisation interrompue");
+        render();
       }finally{
         realtimeRefreshRunning=false;
         if(realtimeRefreshPending){
@@ -11930,12 +11945,16 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       teacherRealtimeChannel=supabaseClient
         .channel("zenquest-teacher-live-"+Date.now())
         .on("postgres_changes",{event:"*",schema:"public",table:"students"},scheduleRealtimeRefresh)
+        .on("postgres_changes",{event:"*",schema:"public",table:"periods"},scheduleRealtimeRefresh)
         .on("postgres_changes",{event:"*",schema:"public",table:"lesson_scores"},scheduleRealtimeRefresh)
         .on("postgres_changes",{event:"*",schema:"public",table:"teacher_remarks"},scheduleRealtimeRefresh)
         .on("postgres_changes",{event:"*",schema:"public",table:"classes"},scheduleRealtimeRefresh)
         .on("postgres_changes",{event:"*",schema:"public",table:"class_messages"},scheduleRealtimeRefresh)
         .subscribe(status=>{
-          if(status==="SUBSCRIBED") setRealtimeStatus("live","Synchronisé en direct");
+          if(status==="SUBSCRIBED"){
+            if(!teacherSyncFailed) setRealtimeStatus("live","Connecté au direct");
+            scheduleRealtimeRefresh();
+          }
           else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT") setRealtimeStatus("error","Direct indisponible");
           else if(status==="CLOSED") setRealtimeStatus("connecting","Reconnexion…");
         });
@@ -13043,19 +13062,11 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
         document.getElementById("establishmentApp").style.display="none";
         document.getElementById("authScreen").style.display="none";
         document.getElementById("mainApp").style.display="block";
-        try{
-          await loadTeacherSupabaseData();
-          await zqCloseTestClassCampaign();
-          render();
-          startTeacherRealtime();
-          startTeacherFallbackPolling();
-          startBoardRemoteChannel();
-        }catch(err){
-          console.error(err);
-          document.getElementById("supabaseTeacherStatus").innerHTML=
-            `<strong>⚠️ Erreur Supabase</strong><div style="margin-top:4px">${escapeHTML(err?.message||"Erreur inconnue")}</div>`;
-          render();
-        }
+        await refreshTeacherFromRealtime();
+        startTeacherRealtime();
+        startTeacherFallbackPolling();
+        startBoardRemoteChannel();
+        if(!teacherSyncFailed) await zqCloseTestClassCampaign();
         return;
       }
 
@@ -13113,11 +13124,17 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
         const appVisible=document.getElementById("mainApp")?.style.display!=="none";
         const tabVisible=document.visibilityState==="visible";
         const realtimeRecentlyAlive=lastRealtimeEventAt && (Date.now()-lastRealtimeEventAt)<TEACHER_REALTIME_HEALTH_MS;
-        if(appVisible && tabVisible && !realtimeRefreshRunning && !realtimeRecentlyAlive){
+        if(appVisible && tabVisible && !realtimeRefreshRunning && (teacherSyncFailed || !realtimeRecentlyAlive)){
           refreshTeacherFromRealtime();
         }
       },TEACHER_FALLBACK_POLL_MS);
     }
+
+    document.getElementById("teacherSyncNow").onclick=refreshTeacherFromRealtime;
+    window.addEventListener("online",refreshTeacherFromRealtime);
+    document.addEventListener("visibilitychange",()=>{
+      if(!document.hidden) refreshTeacherFromRealtime();
+    });
 
     function wireStudentInfoButtons(root=document){
       root.querySelectorAll?.(".collective-sticker-btn").forEach(btn=>{
