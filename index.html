@@ -3116,7 +3116,16 @@ Noah"
     }
 
 
-    function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function save(){
+      try{
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+      }catch(error){
+        if(error.name!=="QuotaExceededError"&&error.name!=="SecurityError") throw error;
+        // The browser cache is optional for the authenticated teacher dashboard.
+        // Keep the live Supabase state and allow the class switch to render.
+        console.warn("Cache local ZenQuest indisponible",error);
+      }
+    }
     function currentClass(){ return state.classes.find(c=>c.id===state.currentClassId)||state.classes[0]||null; }
 
     const AMAZONIAN_WORDS=[
@@ -11510,12 +11519,51 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
             .select("student_id,period_id,average,lesson_count,best_score,worst_score,final_level,final_stars,final_diamonds,homeworks,created_at")
             .in("student_id",allStudentIds)
             .order("created_at",{ascending:true}).abortSignal(AbortSignal.timeout(15000));
-          const [remarks,scoresRes,periodResultsRes]=await Promise.all([remarksPromise,scoresPromise,periodResultsPromise]);
-          if(scoresRes.error) throw new Error("Impossible de charger les scores : "+scoresRes.error.message);
-          if(periodResultsRes.error) throw new Error("Impossible de charger les anciennes périodes : "+periodResultsRes.error.message);
-          zqAllRemarks=remarks;
-          zqAllScores=scoresRes.data||[];
-          zqAllPeriodResults=periodResultsRes.data||[];
+          try{
+            const [remarks,scoresRes,periodResultsRes]=await Promise.all([remarksPromise,scoresPromise,periodResultsPromise]);
+            if(scoresRes.error) throw new Error("Impossible de charger les scores : "+scoresRes.error.message);
+            if(periodResultsRes.error) throw new Error("Impossible de charger les anciennes périodes : "+periodResultsRes.error.message);
+            zqAllRemarks=remarks;
+            zqAllScores=scoresRes.data||[];
+            zqAllPeriodResults=periodResultsRes.data||[];
+          }catch(error){
+            // A failed history request must not hide the freshly fetched roster.
+            const roster=(classes||[]).map(cls=>{
+              const previous=state.classes.find(c=>c.id===cls.id);
+              const periods=zqAllPeriods.filter(period=>period.class_id===cls.id);
+              const period=periods.find(p=>p.is_current)||periods.at(-1);
+              const samePeriod=previous?.currentPeriodId===period?.id;
+              const mapped=mapSupabaseClass({
+                ...cls,
+                currentPeriodId:period?.id,
+                currentPeriodName:period?.name,
+                currentPeriodCreatedAt:period?.created_at
+              },zqAllStudents.filter(student=>student.class_id===cls.id),
+                zqAllMessages.filter(message=>message.class_id===cls.id));
+              if(previous){
+                mapped.periodArchive=previous.periodArchive||[];
+                mapped.climateHistory=previous.climateHistory||[];
+                mapped.students.forEach(student=>{
+                  const old=previous.students.find(s=>s.id===student.id);
+                  if(!old) return;
+                  student.teacherRemarks=old.teacherRemarks||[];
+                  student.archivedPeriods=old.archivedPeriods||[];
+                  student.notebookChecks=old.notebookChecks||[];
+                  if(samePeriod){
+                    student.periodScores=old.periodScores||[];
+                    student.lostThisLesson=old.lostThisLesson;
+                    student.pointsLostThisLesson=old.pointsLostThisLesson;
+                    student.climateEventsThisLesson=old.climateEventsThisLesson||[];
+                    Object.assign(student,transientByStudent.get(String(student.id)));
+                  }
+                });
+              }
+              return mapped;
+            });
+            mergeRealtimeTeacherData(roster);
+            save();
+            throw new Error("Élèves et points actualisés. Historique incomplet. "+(error.message||String(error)));
+          }
         }
       }
 
