@@ -11401,6 +11401,48 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       };
     };
 
+    async function loadTeacherRemarks(studentIds){
+      const rows=[];
+      // Read small groups in order and use the unique row ID to paginate.
+      // All remark types are retained, including the class climate history.
+      async function loadBatch(ids){
+        let after=null;
+        let pageSize=200;
+        while(true){
+          let query=supabaseClient.from("teacher_remarks")
+            .select("id,student_id,remark,created_at")
+            .in("student_id",ids).order("id",{ascending:true}).limit(pageSize);
+          if(after!==null) query=query.gt("id",after);
+          const {data,error}=await query;
+          if(error){
+            const timedOut=error.code==="57014"||/statement timeout/i.test(error.message||"");
+            if(timedOut&&ids.length>1){
+              const middle=Math.ceil(ids.length/2);
+              await loadBatch(ids.slice(0,middle));
+              await loadBatch(ids.slice(middle));
+              return;
+            }
+            if(timedOut&&pageSize>25){
+              pageSize=Math.max(25,Math.floor(pageSize/2));
+              continue;
+            }
+            throw new Error("Impossible de charger les remarques : "+error.message);
+          }
+          if(!data?.length) return;
+          rows.push(...data);
+          if(data.length<pageSize) return;
+          after=data.at(-1).id;
+        }
+      }
+
+      for(let offset=0;offset<studentIds.length;offset+=15){
+        await loadBatch(studentIds.slice(offset,offset+15));
+      }
+      // A timeout can split a batch after some of its pages have loaded.
+      return [...new Map(rows.map(row=>[row.id,row])).values()]
+        .sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+    }
+
     let zqFullReloadCount=0;
     async function loadTeacherSupabaseData(){
       zqFullReloadCount++;
@@ -11453,20 +11495,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
         const allStudentIds=zqAllStudents.map(st=>st.id);
         if(allStudentIds.length){
           const currentPeriodIds=zqAllPeriods.filter(p=>p.is_current).map(p=>p.id);
-          // Compatibility-first: teacher_remarks encodes several persistent ZenQuest
-          // systems (materials, roles, cards, merits, etc.). Keep one batched request
-          // for all remarks rather than risky semantic filtering.
-          const remarksPromise=supabaseClient.from("teacher_remarks")
-            .select("id,student_id,remark,created_at")
-            .in("student_id",allStudentIds)
-            .order("created_at",{ascending:true});
-          // Les remarques générales peuvent dépasser la limite de réponse Supabase.
-          // On charge donc les climats séparément afin que les plus récents ne disparaissent jamais de l'accueil.
-          const climatesPromise=supabaseClient.from("teacher_remarks")
-            .select("id,student_id,remark,created_at")
-            .in("student_id",allStudentIds)
-            .like("remark","ZQDATA|class_climate|%")
-            .order("created_at",{ascending:false});
+          const remarksPromise=loadTeacherRemarks(allStudentIds);
 
           const scoresPromise=currentPeriodIds.length
             ? supabaseClient.from("lesson_scores")
@@ -11479,13 +11508,10 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
             .select("student_id,period_id,average,lesson_count,best_score,worst_score,final_level,final_stars,final_diamonds,homeworks,created_at")
             .in("student_id",allStudentIds)
             .order("created_at",{ascending:true});
-          const [remarksRes,climatesRes,scoresRes,periodResultsRes]=await Promise.all([remarksPromise,climatesPromise,scoresPromise,periodResultsPromise]);
-          if(remarksRes.error) throw new Error("Impossible de charger les remarques : "+remarksRes.error.message);
-          if(climatesRes.error) throw new Error("Impossible de charger les climats : "+climatesRes.error.message);
+          const [remarks,scoresRes,periodResultsRes]=await Promise.all([remarksPromise,scoresPromise,periodResultsPromise]);
           if(scoresRes.error) throw new Error("Impossible de charger les scores : "+scoresRes.error.message);
           if(periodResultsRes.error) throw new Error("Impossible de charger les anciennes périodes : "+periodResultsRes.error.message);
-          const remarksById=new Map([...(remarksRes.data||[]),...(climatesRes.data||[])].map(r=>[String(r.id),r]));
-          zqAllRemarks=[...remarksById.values()];
+          zqAllRemarks=remarks;
           zqAllScores=scoresRes.data||[];
           zqAllPeriodResults=periodResultsRes.data||[];
         }
