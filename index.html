@@ -11412,7 +11412,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       };
     };
 
-    async function loadTeacherRemarks(studentIds){
+    async function loadTeacherRemarks(studentIds,signal){
       const rows=[];
       // Read small groups in order and use the unique row ID to paginate.
       // All remark types are retained, including the class climate history.
@@ -11424,9 +11424,9 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
             .select("id,student_id,remark,created_at")
             .in("student_id",ids).order("id",{ascending:true}).limit(pageSize);
           if(after!==null) query=query.gt("id",after);
-          const {data,error}=await query.abortSignal(AbortSignal.timeout(15000));
+          const {data,error}=await query.abortSignal(signal);
           if(error){
-            const timedOut=error.code==="57014"||/statement timeout|abort|timeout/i.test(error.message||"");
+            const timedOut=!signal.aborted&&(error.code==="57014"||/statement timeout/i.test(error.message||""));
             if(timedOut&&ids.length>1){
               const middle=Math.ceil(ids.length/2);
               await loadBatch(ids.slice(0,middle));
@@ -11452,6 +11452,13 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       // A timeout can split a batch after some of its pages have loaded.
       return [...new Map(rows.map(row=>[row.id,row])).values()]
         .sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+    }
+
+    function teacherRosterVersion(classes){
+      return JSON.stringify(classes.map(cls=>[cls.id,cls.currentPeriodId,cls.students.map(student=>[
+        student.id,student.points,student.progress,student.level,student.stars,
+        student.diamonds,student.homeworks,student.currentStreak,student.group,student.isAbsent
+      ])]));
     }
 
     let zqFullReloadCount=0;
@@ -11496,17 +11503,55 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
         ]);
         if(studentsRes.error) throw new Error("Impossible de charger les élèves : "+studentsRes.error.message);
         if(periodsRes.error) throw new Error("Impossible de charger les périodes : "+periodsRes.error.message);
-        if(messagesRes.error) throw new Error("Impossible de charger les messages : "+messagesRes.error.message);
+        if(messagesRes.error) console.warn("Messages de classe non chargés",messagesRes.error);
         if(followupsRes.error) console.warn("Suivi élèves non chargé",followupsRes.error);
         zqAllStudents=studentsRes.data||[];
         zqAllPeriods=periodsRes.data||[];
         zqAllMessages=messagesRes.data||[];
         zqAllFollowups=followupsRes.data||[];
 
+        const roster=(classes||[]).map(cls=>{
+          const previous=state.classes.find(c=>c.id===cls.id);
+          const periods=zqAllPeriods.filter(period=>period.class_id===cls.id);
+          const period=periods.find(p=>p.is_current)||periods.at(-1);
+          const samePeriod=previous?.currentPeriodId===period?.id;
+          const mapped=mapSupabaseClass({
+            ...cls,
+            currentPeriodId:period?.id,
+            currentPeriodName:period?.name,
+            currentPeriodCreatedAt:period?.created_at
+          },zqAllStudents.filter(student=>student.class_id===cls.id),
+            zqAllMessages.filter(message=>message.class_id===cls.id));
+          if(previous){
+            mapped.periodArchive=previous.periodArchive||[];
+            mapped.climateHistory=previous.climateHistory||[];
+            mapped.students.forEach(student=>{
+              const old=previous.students.find(s=>s.id===student.id);
+              if(!old) return;
+              student.teacherRemarks=old.teacherRemarks||[];
+              student.archivedPeriods=old.archivedPeriods||[];
+              student.notebookChecks=old.notebookChecks||[];
+              if(samePeriod){
+                student.periodScores=old.periodScores||[];
+                student.lostThisLesson=old.lostThisLesson;
+                student.pointsLostThisLesson=old.pointsLostThisLesson;
+                student.climateEventsThisLesson=old.climateEventsThisLesson||[];
+                Object.assign(student,transientByStudent.get(String(student.id)));
+              }
+            });
+          }
+          return mapped;
+        });
+        mergeRealtimeTeacherData(roster);
+        save();
+        if(roster.length) render();
+        setRealtimeStatus("connecting","Élèves affichés · chargement de l’historique…");
+        const rosterVersion=teacherRosterVersion(roster);
+
         const allStudentIds=zqAllStudents.map(st=>st.id);
         if(allStudentIds.length){
           const currentPeriodIds=zqAllPeriods.filter(p=>p.is_current).map(p=>p.id);
-          const remarksPromise=loadTeacherRemarks(allStudentIds);
+          const remarksPromise=loadTeacherRemarks(allStudentIds,AbortSignal.timeout(12000));
 
           const scoresPromise=currentPeriodIds.length
             ? supabaseClient.from("lesson_scores")
@@ -11527,43 +11572,12 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
             zqAllScores=scoresRes.data||[];
             zqAllPeriodResults=periodResultsRes.data||[];
           }catch(error){
-            // A failed history request must not hide the freshly fetched roster.
-            const roster=(classes||[]).map(cls=>{
-              const previous=state.classes.find(c=>c.id===cls.id);
-              const periods=zqAllPeriods.filter(period=>period.class_id===cls.id);
-              const period=periods.find(p=>p.is_current)||periods.at(-1);
-              const samePeriod=previous?.currentPeriodId===period?.id;
-              const mapped=mapSupabaseClass({
-                ...cls,
-                currentPeriodId:period?.id,
-                currentPeriodName:period?.name,
-                currentPeriodCreatedAt:period?.created_at
-              },zqAllStudents.filter(student=>student.class_id===cls.id),
-                zqAllMessages.filter(message=>message.class_id===cls.id));
-              if(previous){
-                mapped.periodArchive=previous.periodArchive||[];
-                mapped.climateHistory=previous.climateHistory||[];
-                mapped.students.forEach(student=>{
-                  const old=previous.students.find(s=>s.id===student.id);
-                  if(!old) return;
-                  student.teacherRemarks=old.teacherRemarks||[];
-                  student.archivedPeriods=old.archivedPeriods||[];
-                  student.notebookChecks=old.notebookChecks||[];
-                  if(samePeriod){
-                    student.periodScores=old.periodScores||[];
-                    student.lostThisLesson=old.lostThisLesson;
-                    student.pointsLostThisLesson=old.pointsLostThisLesson;
-                    student.climateEventsThisLesson=old.climateEventsThisLesson||[];
-                    Object.assign(student,transientByStudent.get(String(student.id)));
-                  }
-                });
-              }
-              return mapped;
-            });
-            mergeRealtimeTeacherData(roster);
-            save();
             throw new Error("Élèves et points actualisés. Historique incomplet. "+(error.message||String(error)));
           }
+        }
+        if(localTeacherMutationDepth>0||teacherRosterVersion(state.classes)!==rosterVersion){
+          scheduleRealtimeRefresh();
+          return;
         }
       }
 
@@ -13111,6 +13125,7 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
         document.getElementById("establishmentApp").style.display="none";
         document.getElementById("authScreen").style.display="none";
         document.getElementById("mainApp").style.display="block";
+        if(state.classes.some(cls=>cls.fromSupabase)) render();
         startTeacherFallbackPolling();
         await refreshTeacherFromRealtime();
         try{
