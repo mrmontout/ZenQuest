@@ -6935,7 +6935,7 @@ Noah"
 
         const ownScores=scores.filter(x=>x.student_id===s.id);
         const ownRemarks=remarks.filter(x=>x.student_id===s.id);
-        const lessonState=lessonLossStateFromRows(ownRemarks,ownScores);
+        const lessonState=lessonLossStateFromRows(ownRemarks,ownScores,cls.currentPeriodCreatedAt);
         s.lostThisLesson=lessonState.lostThisLesson;
         s.pointsLostThisLesson=lessonState.pointsLostThisLesson;
         s.climateEventsThisLesson=lessonState.climateEventsThisLesson;
@@ -6956,18 +6956,13 @@ Noah"
         let cls=currentClass();
         if(!cls) throw new Error("Aucune classe active.");
 
-        // Fetch only the active class, not every class in ZenQuest.
-        // This keeps phone → tableau sanctions correct without a long full reload.
-        await refreshActiveClassBeforeEndLesson(cls);
-        applyViewAbsences();
-
         if(!cls?.id) throw new Error("La classe active n'a pas d'identifiant Supabase.");
 
         // On récupère la période directement au clic pour ne pas dépendre du chargement initial.
         let periodId=cls.currentPeriodId||null;
         let periodName=cls.currentPeriodName||"Période en cours";
 
-        if(!periodId){
+        if(!periodId||!cls.currentPeriodCreatedAt){
           if(endBtn) endBtn.textContent="⏳ Recherche de la période…";
           let {data:periods,error:periodError}=await supabaseClient
             .from("periods")
@@ -6996,7 +6991,12 @@ Noah"
           periodName=periods[0].name||periodName;
           cls.currentPeriodId=periodId;
           cls.currentPeriodName=periodName;
+          cls.currentPeriodCreatedAt=periods[0].created_at;
         }
+
+        // Refresh losses only after resolving the active period and its start.
+        await refreshActiveClassBeforeEndLesson(cls);
+        applyViewAbsences();
 
         let presentStudents=cls.students.filter(s=>!s.isAbsent);
         const lessonClimate=classClimateFromStudents(presentStudents);
@@ -11251,7 +11251,9 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       },0);
     }
 
-    function lessonLossStateFromRows(remarkRows,scoreRows){
+    function lessonLossStateFromRows(remarkRows,scoreRows,periodCreatedAt){
+      // A new period has no saved lessons yet, but remarks span all periods.
+      const periodStart=Date.parse(periodCreatedAt);
       const latestScoreAt=(scoreRows||[]).reduce((max,r)=>{
         const t=r?.created_at?new Date(r.created_at).getTime():0;
         return Math.max(max,Number.isFinite(t)?t:0);
@@ -11261,7 +11263,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
         .filter(x=>x.event?.type==="minus"||x.event?.type==="plus")
         .filter(x=>{
           const t=x.row?.created_at?new Date(x.row.created_at).getTime():0;
-          return t>latestScoreAt;
+          return t>latestScoreAt&&(!Number.isFinite(periodStart)||t>=periodStart);
         })
         .sort((a,b)=>new Date(a.row.created_at)-new Date(b.row.created_at));
       const latestScore=(scoreRows||[]).slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).at(-1);
@@ -11516,7 +11518,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
           s._currentScores=currentPeriod
             ? allLessonScores.filter(x=>x.student_id===s.id&&x.period_id===currentPeriod.id)
             : [];
-          const lessonLoss=lessonLossStateFromRows(s._teacherRemarks||[],s._currentScores||[]);
+          const lessonLoss=lessonLossStateFromRows(s._teacherRemarks||[],s._currentScores||[],currentPeriod?.created_at);
           s._lostThisLesson=lessonLoss.lostThisLesson;
           s._pointsLostThisLesson=lessonLoss.pointsLostThisLesson;
           s._climateEventsThisLesson=lessonLoss.climateEventsThisLesson;
