@@ -1360,7 +1360,7 @@
       </div>
       <div id="realtimeSyncStatus" style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:white;border:1px solid #a7f3d0;font-size:12px;font-weight:900">
         <span id="realtimeSyncDot" style="width:9px;height:9px;border-radius:50%;background:#f59e0b"></span>
-        <span id="realtimeSyncText">Connexion au direct…</span>
+        <span id="realtimeSyncText">En attente de synchronisation…</span>
       </div>
       <button type="button" class="btn outline" id="teacherSyncNow">↻ Synchroniser</button>
     </div>
@@ -11415,9 +11415,9 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
             .select("id,student_id,remark,created_at")
             .in("student_id",ids).order("id",{ascending:true}).limit(pageSize);
           if(after!==null) query=query.gt("id",after);
-          const {data,error}=await query;
+          const {data,error}=await query.abortSignal(AbortSignal.timeout(15000));
           if(error){
-            const timedOut=error.code==="57014"||/statement timeout/i.test(error.message||"");
+            const timedOut=error.code==="57014"||/statement timeout|abort|timeout/i.test(error.message||"");
             if(timedOut&&ids.length>1){
               const middle=Math.ceil(ids.length/2);
               await loadBatch(ids.slice(0,middle));
@@ -11465,7 +11465,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       const {data:classes,error:classError}=await supabaseClient
         .from("classes")
         .select("*")
-        .order("name",{ascending:true});
+        .order("name",{ascending:true}).abortSignal(AbortSignal.timeout(15000));
 
       if(classError) throw new Error("Impossible de charger tes classes Supabase : "+classError.message);
 
@@ -11475,15 +11475,15 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       if(classIds.length){
         const [studentsRes,periodsRes,messagesRes,followupsRes]=await Promise.all([
           supabaseClient.from("students")
-            .select("*").in("class_id",classIds).order("first_name",{ascending:true}),
+            .select("*").in("class_id",classIds).order("first_name",{ascending:true}).abortSignal(AbortSignal.timeout(15000)),
           supabaseClient.from("periods")
             .select("id,class_id,name,is_current,created_at,closed_at")
-            .in("class_id",classIds).order("created_at",{ascending:true}),
+            .in("class_id",classIds).order("created_at",{ascending:true}).abortSignal(AbortSignal.timeout(15000)),
           supabaseClient.from("class_messages")
-            .select("*").in("class_id",classIds).order("created_at",{ascending:false}),
+            .select("*").in("class_id",classIds).order("created_at",{ascending:false}).abortSignal(AbortSignal.timeout(15000)),
           supabaseClient.from("student_followups")
             .select("id,student_id,class_id,followup_type,note,status,created_at,completed_at")
-            .in("class_id",classIds).order("created_at",{ascending:false})
+            .in("class_id",classIds).order("created_at",{ascending:false}).abortSignal(AbortSignal.timeout(15000))
         ]);
         if(studentsRes.error) throw new Error("Impossible de charger les élèves : "+studentsRes.error.message);
         if(periodsRes.error) throw new Error("Impossible de charger les périodes : "+periodsRes.error.message);
@@ -11504,12 +11504,12 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
                 .select("student_id,period_id,score,created_at")
                 .in("student_id",allStudentIds)
                 .in("period_id",currentPeriodIds)
-                .order("created_at",{ascending:true})
+                .order("created_at",{ascending:true}).abortSignal(AbortSignal.timeout(15000))
             : Promise.resolve({data:[],error:null});
           const periodResultsPromise=supabaseClient.from("period_results")
             .select("student_id,period_id,average,lesson_count,best_score,worst_score,final_level,final_stars,final_diamonds,homeworks,created_at")
             .in("student_id",allStudentIds)
-            .order("created_at",{ascending:true});
+            .order("created_at",{ascending:true}).abortSignal(AbortSignal.timeout(15000));
           const [remarks,scoresRes,periodResultsRes]=await Promise.all([remarksPromise,scoresPromise,periodResultsPromise]);
           if(scoresRes.error) throw new Error("Impossible de charger les scores : "+scoresRes.error.message);
           if(periodResultsRes.error) throw new Error("Impossible de charger les anciennes périodes : "+periodResultsRes.error.message);
@@ -11848,6 +11848,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
     let realtimeRefreshPending=false;
     let lastRealtimeEventAt=0;
     let teacherSyncFailed=false;
+    let teacherRealtimeConnected=false;
 
     function setTeacherSyncError(error){
       teacherSyncFailed=Boolean(error);
@@ -11889,6 +11890,9 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       if(localTeacherMutationDepth>0){ deferredRealtimeAfterMutation=true; return; }
       if(realtimeRefreshRunning){ realtimeRefreshPending=true; return; }
       realtimeRefreshRunning=true;
+      const syncButton=document.getElementById("teacherSyncNow");
+      syncButton.disabled=true;
+      setRealtimeStatus("connecting","Chargement des données Supabase…");
       const revisionAtStart=classSelectionRevision;
       const currentAtStart=state.currentClassId;
       try{
@@ -11914,6 +11918,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
         render();
       }finally{
         realtimeRefreshRunning=false;
+        syncButton.disabled=false;
         if(realtimeRefreshPending){
           realtimeRefreshPending=false;
           setTimeout(refreshTeacherFromRealtime,120);
@@ -11932,6 +11937,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
     }
 
     function stopTeacherRealtime(){
+      teacherRealtimeConnected=false;
       clearTimeout(realtimeRefreshTimer);
       if(teacherRealtimeChannel){
         try{supabaseClient.removeChannel(teacherRealtimeChannel);}catch{}
@@ -11941,7 +11947,6 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
 
     function startTeacherRealtime(){
       stopTeacherRealtime();
-      setRealtimeStatus("connecting","Connexion au direct…");
       teacherRealtimeChannel=supabaseClient
         .channel("zenquest-teacher-live-"+Date.now())
         .on("postgres_changes",{event:"*",schema:"public",table:"students"},scheduleRealtimeRefresh)
@@ -11951,12 +11956,8 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
         .on("postgres_changes",{event:"*",schema:"public",table:"classes"},scheduleRealtimeRefresh)
         .on("postgres_changes",{event:"*",schema:"public",table:"class_messages"},scheduleRealtimeRefresh)
         .subscribe(status=>{
-          if(status==="SUBSCRIBED"){
-            if(!teacherSyncFailed) setRealtimeStatus("live","Connecté au direct");
-            scheduleRealtimeRefresh();
-          }
-          else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT") setRealtimeStatus("error","Direct indisponible");
-          else if(status==="CLOSED") setRealtimeStatus("connecting","Reconnexion…");
+          teacherRealtimeConnected=status==="SUBSCRIBED";
+          if(teacherRealtimeConnected) scheduleRealtimeRefresh();
         });
     }
 
@@ -13062,10 +13063,14 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
         document.getElementById("establishmentApp").style.display="none";
         document.getElementById("authScreen").style.display="none";
         document.getElementById("mainApp").style.display="block";
-        await refreshTeacherFromRealtime();
-        startTeacherRealtime();
         startTeacherFallbackPolling();
-        startBoardRemoteChannel();
+        await refreshTeacherFromRealtime();
+        try{
+          startTeacherRealtime();
+          startBoardRemoteChannel();
+        }catch(error){
+          console.warn("Connexion temps réel indisponible",error);
+        }
         if(!teacherSyncFailed) await zqCloseTestClassCampaign();
         return;
       }
@@ -13116,14 +13121,14 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
     }
 
     let teacherFallbackPoll=null;
-    const TEACHER_FALLBACK_POLL_MS=120000;
+    const TEACHER_FALLBACK_POLL_MS=30000;
     const TEACHER_REALTIME_HEALTH_MS=180000;
     function startTeacherFallbackPolling(){
       if(teacherFallbackPoll) clearInterval(teacherFallbackPoll);
       teacherFallbackPoll=setInterval(()=>{
         const appVisible=document.getElementById("mainApp")?.style.display!=="none";
         const tabVisible=document.visibilityState==="visible";
-        const realtimeRecentlyAlive=lastRealtimeEventAt && (Date.now()-lastRealtimeEventAt)<TEACHER_REALTIME_HEALTH_MS;
+        const realtimeRecentlyAlive=teacherRealtimeConnected && lastRealtimeEventAt && (Date.now()-lastRealtimeEventAt)<TEACHER_REALTIME_HEALTH_MS;
         if(appVisible && tabVisible && !realtimeRefreshRunning && (teacherSyncFailed || !realtimeRecentlyAlive)){
           refreshTeacherFromRealtime();
         }
