@@ -1445,7 +1445,11 @@
       <div class="zq-v6-roster-legend"><span class="good">16–20</span><span class="watch">13–15</span><span class="alert">10–12</span><span class="danger">Sous 10</span></div>
     </div>
     <div class="layout zq-v6-live-class">
-      <div><div class="grid" id="studentsGrid"></div></div>
+      <div>
+        <button type="button" class="btn outline" id="batchPointBtn" style="margin-bottom:10px">➖ Retirer des points à plusieurs élèves</button>
+        <div class="muted" id="batchPointResult" role="status"></div>
+        <div class="grid" id="studentsGrid"></div>
+      </div>
     </div>
   </div>
 
@@ -2640,6 +2644,13 @@ Noah"
         </div>
         <button class="btn outline" id="closeReasonPickerBtn">Fermer</button>
       </div>
+      <fieldset id="batchPointSelection" hidden style="margin:12px 0;border:1px solid #cbd5e1;border-radius:12px;padding:12px">
+        <legend>Élèves présents</legend>
+        <label><input id="batchPointAll" type="checkbox"> Tout cocher</label>
+        <div id="batchPointStudents" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;max-height:30vh;overflow:auto;margin:10px 0"></div>
+        <label>Points par élève <select id="batchPointAmount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <p id="batchPointCount" role="status" style="margin-bottom:0"></p>
+      </fieldset>
       <div id="reasonPickerGrid" class="reason-modal-grid"></div>
       <div class="muted" style="margin-top:12px;font-size:12px">
         Le motif et le point ajouté ou retiré seront visibles dans le suivi de l’élève et de sa famille.
@@ -5043,18 +5054,152 @@ Noah"
 
     function openReasonPicker(student,type){
       pendingReasonAction={student,type};
+      document.getElementById("batchPointSelection").hidden=true;
       const modal=document.getElementById("reasonPickerModal");
       const grid=document.getElementById("reasonPickerGrid");
       const title=document.getElementById("reasonPickerTitle");
       const subtitle=document.getElementById("reasonPickerSubtitle");
       const reasons=type==="minus"?NEGATIVE_REASONS:POSITIVE_REASONS;
       title.textContent=type==="minus"?"➖ Pourquoi retirer ce point ?":"➕ Pourquoi ajouter ce point ?";
-      subtitle.textContent=`${student.name} • score actuel ${student.points}/20`;
+      subtitle.textContent=student?`${student.name} • score actuel ${student.points}/20`:"";
       grid.innerHTML=reasons.map(([ico,label,code])=>`<button type="button" class="reason-modal-btn ${type==="minus"?"negative":"positive"}" data-code="${code}" data-label="${label}">${ico} ${label}</button>`).join("");
       grid.querySelectorAll(".reason-modal-btn").forEach(btn=>{
         btn.onclick=()=>confirmReasonSelection(btn.dataset.code,btn.dataset.label);
       });
       modal.classList.add("show");
+    }
+
+    document.getElementById("batchPointBtn").onclick=()=>{
+      const cls=currentClass();
+      if(!cls) return;
+      applyViewAbsences();
+      openReasonPicker(null,"minus");
+      pendingReasonAction.classId=cls.id;
+      pendingReasonAction.periodId=cls.currentPeriodId;
+      document.getElementById("reasonPickerTitle").textContent="➖ Retrait de points groupé";
+      document.getElementById("reasonPickerSubtitle").textContent=cls.name+" · Choisis les élèves puis le motif.";
+      const list=document.getElementById("batchPointStudents");
+      list.replaceChildren(...cls.students.filter(student=>!student.isAbsent).map(student=>{
+        const label=document.createElement("label");
+        const box=document.createElement("input");
+        box.type="checkbox";
+        box.value=student.id;
+        label.append(box," "+student.name);
+        return label;
+      }));
+      const boxes=[...list.querySelectorAll("input")];
+      const all=document.getElementById("batchPointAll");
+      const refresh=()=>{
+        const count=boxes.filter(box=>box.checked).length;
+        all.checked=count>0&&count===boxes.length;
+        all.indeterminate=count>0&&count<boxes.length;
+        document.getElementById("batchPointCount").textContent=boxes.length
+          ? count+" élève(s) sélectionné(s)" : "Aucun élève présent.";
+        document.querySelectorAll("#reasonPickerGrid .reason-modal-btn").forEach(button=>button.disabled=count===0);
+      };
+      list.onchange=refresh;
+      all.disabled=boxes.length===0;
+      all.onchange=()=>{boxes.forEach(box=>box.checked=all.checked);refresh();};
+      document.getElementById("batchPointAmount").value="1";
+      document.getElementById("batchPointSelection").hidden=false;
+      refresh();
+    };
+
+    async function applyBatchPointRemoval(action,code,label,amount){
+      const cls=currentClass();
+      if(cls?.id!==action.classId||cls.currentPeriodId!==action.periodId){
+        alert("La classe ou la période a changé. Rouvre le retrait groupé.");
+        return;
+      }
+      const selected=new Set([...document.querySelectorAll("#batchPointStudents input:checked")].map(box=>box.value));
+      applyViewAbsences();
+      const targets=cls.students.filter(student=>!student.isAbsent&&student.points>0&&selected.has(String(student.id)));
+      if(!targets.length){
+        document.getElementById("batchPointCount").textContent="Aucun élève sélectionné ne peut perdre de points.";
+        return;
+      }
+      const teacherId=cachedTeacherUserId;
+      if(!teacherId){alert("Session professeur indisponible. Reconnecte-toi.");return;}
+      pendingReasonAction=null;
+      document.getElementById("reasonPickerModal").classList.remove("show");
+      const button=document.getElementById("batchPointBtn");
+      const status=document.getElementById("batchPointResult");
+      status.textContent="Enregistrement pour "+targets.length+" élèves…";
+      button.disabled=true;
+      beginLocalTeacherMutation();
+      const snapshots=[], events=[], failures=[];
+      let recorded=0, journalError=false;
+      try{
+        for(let offset=0;offset<targets.length;offset+=5){
+          await Promise.all(targets.slice(offset,offset+5).map(async student=>{
+            const before=zqUndoStudentSnapshot(student);
+            const next=Math.max(0,student.points-amount);
+            const starLost=student.points>=10&&next<10&&student.stars>0&&!student.lostStarThisLesson;
+            const update={points:next};
+            if(starLost) update.stars=student.stars-1;
+            try{
+              const {data,error}=await supabaseClient.from("students").update(update)
+                .eq("id",student.id).eq("class_id",cls.id).eq("points",student.points)
+                .select("id").maybeSingle();
+              if(error||!data) throw error||new Error("Score modifié sur un autre appareil.");
+            }catch(error){
+              console.error("Retrait groupé",error);
+              failures.push(student.name);
+              return;
+            }
+            snapshots.push(before);
+            const loss=student.points-next;
+            student.points=next;
+            student.lostThisLesson=true;
+            student.pointsLostThisLesson=Number(student.pointsLostThisLesson||0)+loss;
+            student.totalPointsLost=Number(student.totalPointsLost||0)+loss;
+            (student.climateEventsThisLesson||=[]).push({code,label,points:loss});
+            if(starLost){
+              student.stars=update.stars;
+              student.lostStarThisLesson=true;
+            }
+            events.push({student,remark:encodeZQEvent("minus",code,label,next)});
+            if(starLost) events.push({student,remark:encodeZQEvent("star_minus","score_below_10_v2","Score passé sous 10/20",student.stars)});
+            recordEngagementEvent(student,"minus",code,label);
+            setAction(student,"minus");
+          }));
+        }
+        if(snapshots.length){
+          let remarkIds=[];
+          try{
+            const {data,error}=await supabaseClient.from("teacher_remarks").insert(events.map(({student,remark})=>({
+              student_id:student.id,teacher_id:teacherId,remark
+            }))).select("id,student_id,remark,created_at");
+            if(error) throw error;
+            remarkIds=(data||[]).map(row=>row.id);
+            recorded=remarkIds.length;
+            const studentsById=new Map(targets.map(student=>[student.id,student]));
+            for(const row of data||[]){
+              const student=studentsById.get(row.student_id);
+              (student.teacherRemarks||=[]).push({id:row.id,text:row.remark,createdAt:row.created_at,date:row.created_at});
+            }
+          }catch(error){console.error("Motifs du retrait groupé",error);}
+          try{
+            const {error}=await supabaseClient.rpc("record_teacher_undo_action",{
+              p_class_id:cls.id,p_action_type:"point_change",
+              p_label:`Retrait groupé · ${snapshots.length} élèves — ${label}`,
+              p_context:{student_ids:snapshots.map(student=>student.id),reason:label},
+              p_before_snapshot:{students:snapshots},
+              p_after_snapshot:{created_teacher_remark_ids:remarkIds}
+            });
+            if(error) throw error;
+          }catch(error){journalError=true;console.error("Annulation du retrait groupé",error);}
+        }
+      }finally{
+        button.disabled=false;
+        endLocalTeacherMutation();
+        save();
+        render();
+        status.textContent=`Points retirés à ${snapshots.length} élève(s).`
+          +(failures.length?" Retrait non confirmé pour "+failures.join(", ")+". Vérifie leurs scores avant de réessayer.":"")
+          +(recorded<events.length?" Certains motifs n’ont pas été enregistrés.":"")
+          +(journalError?" Annulation indisponible pour ce retrait.":"");
+      }
     }
 
     async function confirmReasonSelection(code,label,amount=1){
@@ -5097,7 +5242,13 @@ Noah"
         };
         confirm.onclick=submit;
         input.onkeydown=(ev)=>{ if(ev.key==="Enter"){ev.preventDefault();submit();} };
+        if(action.classId) document.getElementById("customReasonPoints").value=document.getElementById("batchPointAmount").value;
         input.focus();
+        return;
+      }
+      if(action.classId){
+        const quantity=code==="custom"?amount:Number(document.getElementById("batchPointAmount").value);
+        await applyBatchPointRemoval(action,code,label,quantity);
         return;
       }
       const prev=Number(student.points||0);
