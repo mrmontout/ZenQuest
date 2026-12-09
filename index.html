@@ -2820,7 +2820,7 @@ Noah"
         <button class="btn outline" id="pdfCloudBtn" style="background:white">☁️ Mes fichiers</button>
         <button class="btn outline" id="pdfCloudUploadBtn" style="background:white">＋ Enregistrer</button>
         <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" style="display:none">
-        <button class="btn outline" id="pdfPointsBtn" style="background:#fef3c7;color:#78350f;border-color:#fbbf24">👥 Points</button>
+        <button class="btn outline" id="pdfPointsBtn" style="background:#fef3c7;color:#78350f;border-color:#fbbf24">👥 Appel / Points</button>
         <button class="btn outline" id="pdfLessonBtn" style="background:#ecfdf5;color:#065f46;border-color:#34d399">📖 Partie Leçon</button>
         <input id="pdfCloudFileInput" type="file" accept="application/pdf,.pdf" style="display:none">
         <b id="pdfFileName">Aucun PDF</b><span style="flex:1"></span>
@@ -2989,7 +2989,7 @@ Noah"
         <div id="zqWelcomeAnnouncement" style="display:none;width:min(980px,92%);margin-top:18px;padding:14px 22px;border-radius:20px;background:#fff7ed;border:3px solid #fb923c;color:#9a3412;font-size:clamp(22px,3vw,38px);font-weight:1000;line-height:1.18;box-shadow:0 10px 28px rgba(154,52,18,.18);white-space:pre-wrap"></div>
 
         <div id="welcomeFixedScores" style="display:none;margin-top:16px;width:min(1120px,94%);text-align:center">
-          <div style="font-size:18px;font-weight:900;opacity:.78;margin-bottom:9px">📊 VOS SCORES ACTUELS</div>
+          <div style="font-size:18px;font-weight:900;opacity:.78;margin-bottom:9px">📊 VOS SCORES ACTUELS · Clique sur un nom pour l’appel</div>
           <div id="welcomeFixedScoresGrid" style="display:flex;flex-wrap:wrap;justify-content:center;gap:7px 9px"></div>
         </div>
         <div id="welcomeTicker" style="display:none;margin-top:22px;min-height:62px;max-width:1050px;width:92%;align-items:center;justify-content:center;text-align:center">
@@ -5127,7 +5127,7 @@ Noah"
       status.textContent="Enregistrement pour "+targets.length+" élèves…";
       button.disabled=true;
       beginLocalTeacherMutation();
-      const snapshots=[], events=[], failures=[];
+      const snapshots=[], events=[], failures=[], pointToasts=[];
       let recorded=0, journalError=false;
       try{
         for(let offset=0;offset<targets.length;offset+=5){
@@ -5149,6 +5149,10 @@ Noah"
             }
             snapshots.push(before);
             const loss=student.points-next;
+            pointToasts.push({
+              eventId:uid(),studentId:student.id,studentName:student.name,type:"minus",
+              label:loss>1?`${label} · −${loss} points`:label,prevScore:student.points,nextScore:next
+            });
             student.points=next;
             student.lostThisLesson=true;
             student.pointsLostThisLesson=Number(student.pointsLostThisLesson||0)+loss;
@@ -5199,6 +5203,11 @@ Noah"
           +(failures.length?" Retrait non confirmé pour "+failures.join(", ")+". Vérifie leurs scores avant de réessayer.":"")
           +(recorded<events.length?" Certains motifs n’ont pas été enregistrés.":"")
           +(journalError?" Annulation indisponible pour ce retrait.":"");
+        if(pointToasts.length){
+          const notifications=targets.flatMap(student=>pointToasts.filter(toast=>toast.studentId===student.id));
+          showBatchPointToasts(notifications);
+          sendBoardCommand({action:"point_toast_batch",notifications});
+        }
       }
     }
 
@@ -5622,6 +5631,28 @@ Noah"
       }
     }
 
+    function refreshLessonAttendanceDisplays(){
+      if(document.getElementById("welcomeFixedScores")?.style.display==="block") renderWelcomeFixedScores();
+      if(document.getElementById("pdfPointsDrawer")?.classList.contains("show")) renderPdfPointsDrawer();
+    }
+
+    function toggleLessonStudentAttendance(student){
+      const cls=currentClass();
+      const activeStudent=cls?.students.find(s=>s.id===student.id);
+      if(!activeStudent) return;
+      const isAbsent=!activeStudent.isAbsent;
+      setLessonAttendanceOverride(cls.id,activeStudent.id,isAbsent);
+      activeStudent.isAbsent=isAbsent;
+      activeStudent.isAutoAbsent=false;
+      activeStudent.manualPresenceOverride=false;
+      const eventId=uid();
+      showTeacherEventToast(activeStudent.name,"attendance",isAbsent?"absent":"present",null,null,eventId);
+      sendBoardCommand({action:"attendance_update",eventId,studentId:activeStudent.id,studentName:activeStudent.name,isAbsent});
+      save();
+      render();
+      refreshLessonAttendanceDisplays();
+    }
+
     function renderStudents(){
       applyViewAbsences();
       const grid=document.getElementById("studentsGrid");
@@ -5667,26 +5698,7 @@ Noah"
 
         card.querySelector(".quick-attendance-btn").onclick=(e)=>{
           e.stopPropagation();
-          const nextAbsent=!student.isAbsent;
-          student.isAbsent=nextAbsent;
-          student.isAutoAbsent=false;
-          student.manualPresenceOverride=false;
-          setLessonAttendanceOverride(currentClass().id,student.id,nextAbsent);
-          const attendanceToastEventId=uid();
-          showTeacherEventToast(student.name,"attendance",nextAbsent?"absent":"present",null,null,attendanceToastEventId);
-          sendBoardCommand({
-            action:"attendance_update",
-            eventId:attendanceToastEventId,
-            studentId:student.id,
-            studentName:student.name,
-            isAbsent:nextAbsent
-          });
-          student.lostThisLesson=false;
-          student.lostStarThisLesson=false;
-          student.pointsLostThisLesson=0;
-          student.homeworkAddedThisLesson=false;
-          save();
-          render();
+          toggleLessonStudentAttendance(student);
         };
 
         card.querySelector(".score-minus").onclick=(e)=>{
@@ -9187,18 +9199,20 @@ Noah"
       const title=document.getElementById("pdfPointsClassName");
       if(!wrap||!title)return;
       title.textContent=cls?.name||"Classe active";
-      const students=(cls?.students||[]).filter(student=>!student.isAbsent);
+      const students=cls?.students||[];
       wrap.innerHTML=students.length?students.map(student=>`
         <div class="pdf-point-student" data-student-id="${escapeHTML(String(student.id))}">
           <strong>${escapeHTML(student.name)}</strong>
           <div>
-            <button type="button" class="pdf-point-minus" aria-label="Retirer un point à ${escapeHTML(student.name)}">−</button>
-            <button type="button" class="pdf-point-plus" aria-label="Ajouter un point à ${escapeHTML(student.name)}">+</button>
+            <button type="button" class="pdf-point-attendance" title="Changer la présence" aria-label="Marquer ${escapeHTML(student.name)} ${student.isAbsent?"présent":"absent"}" style="min-width:32px">${student.isAbsent?"○":"✓"}</button>
+            <button type="button" class="pdf-point-minus" ${student.isAbsent?"disabled":""} aria-label="Retirer un point à ${escapeHTML(student.name)}">−</button>
+            <button type="button" class="pdf-point-plus" ${student.isAbsent?"disabled":""} aria-label="Ajouter un point à ${escapeHTML(student.name)}">+</button>
           </div>
         </div>`).join(""):'<div class="pdf-points-empty">Aucun élève présent dans cette classe.</div>';
       wrap.querySelectorAll(".pdf-point-student").forEach(row=>{
         const student=students.find(item=>String(item.id)===row.dataset.studentId);
         if(!student)return;
+        row.querySelector(".pdf-point-attendance").onclick=()=>toggleLessonStudentAttendance(student);
         row.querySelector(".pdf-point-minus").onclick=()=>openReasonPicker(student,"minus");
         row.querySelector(".pdf-point-plus").onclick=()=>openReasonPicker(student,"plus");
       });
@@ -9289,6 +9303,14 @@ Noah"
     function hidePdfZenOverlay(){clearInterval(pdfOverlayTick);pdfOverlayTick=null;const e=document.getElementById("pdfZenOverlay");if(e)e.style.display="none";}
 
     const zqTeacherToastIds=new Set();
+    function showBatchPointToasts(notifications){
+      notifications.forEach((toast,index)=>{
+        const show=()=>showTeacherEventToast(toast.studentName,"minus",toast.label,toast.prevScore,toast.nextScore,toast.eventId);
+        if(index===0) show();
+        else setTimeout(show,index*850);
+      });
+    }
+
     function showTeacherEventToast(name,type,label,prevScore=null,nextScore=null,eventId=null){
       // Popup global professeur : indépendant de la vue active.
       // Il reste au-dessus de l’interface normale, de l’Accueil et de Projection.
@@ -9299,7 +9321,7 @@ Noah"
       const item=document.createElement("div");item.className="zq-teacher-event-toast";
       item.style.border=`2px solid ${isMinus?"#fecaca":isAttendance&&isAbsent?"#cbd5e1":"#bbf7d0"}`;
       item.style.background=isMinus?"#dc2626":isAttendance&&isAbsent?"#475569":"#16a34a";
-      const icon=isMinus?"−1":type==="plus"?"＋1":type==="homework"?"🌱":type==="success_legendary"?"👑":type==="success"?"🏆":isAttendance?(isAbsent?"📝":"✅"):"📌";
+      const icon=isMinus?`−${prevScore!=null&&nextScore!=null?Math.max(1,Number(prevScore)-Number(nextScore)):1}`:type==="plus"?"＋1":type==="homework"?"🌱":type==="success_legendary"?"👑":type==="success"?"🏆":isAttendance?(isAbsent?"📝":"✅"):"📌";
       const detail=isAttendance?(isAbsent?"Absent(e) • appel enregistré":"Présent(e) • appel corrigé"):(label||"");
       item.innerHTML=`<div style="display:flex;align-items:center;gap:12px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:5px 8px;border-radius:999px;background:rgba(255,255,255,.18);font-size:19px">${icon}</span><div style="min-width:0;flex:1"><div>${escapeHTML(name||"Élève")}</div>${(Number.isFinite(Number(prevScore))&&Number.isFinite(Number(nextScore))&&(type==="minus"||type==="plus"))?`<div style="font-size:24px;font-weight:1000;margin-top:2px"><span style="opacity:.75">${Number(prevScore)}/20</span> → <span style="font-size:29px">${Number(nextScore)}/20</span></div>`:""}${detail?`<div style="font-size:13px;font-weight:800;opacity:.94;margin-top:2px">${escapeHTML(detail)}</div>`:""}</div></div>`;
       stack.appendChild(item);
@@ -9869,13 +9891,13 @@ Noah"
         student.isAbsent=isAbsent;
         student.isAutoAbsent=false;
         student.manualPresenceOverride=false;
-        student.lostThisLesson=false;
-        student.lostStarThisLesson=false;
-        student.pointsLostThisLesson=0;
-        student.homeworkAddedThisLesson=false;
         save();
         render();
+        refreshLessonAttendanceDisplays();
         showTeacherEventToast(student.name,"attendance",isAbsent?"absent":"present",null,null,payload.eventId);
+      }else if(payload.action==="point_toast_batch"){
+        if(String(payload.classId)!==String(currentClass()?.id)||!Array.isArray(payload.notifications)) return;
+        showBatchPointToasts(payload.notifications);
       }else if(payload.action==="point_toast"){
         if(payload.eventId && receivedPointToastIds.has(payload.eventId)) return;
         if(payload.eventId){
@@ -13961,7 +13983,6 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
 
       const cls=currentClass();
       const students=(cls?.students||[])
-        .filter(s=>!s.isAbsent)
         .slice()
         .sort((a,b)=>a.name.localeCompare(b.name,"fr"));
 
@@ -13969,11 +13990,19 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
         const score=Number(s.points||0);
         const th=engagementIndexTheme(score);
         return `<div style="display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:11px;background:${th.bg};border:1px solid ${th.border};white-space:nowrap">
-          <span style="font-size:17px;font-weight:950;color:#0f172a">${escapeHTML(s.name)}</span>
-          <strong style="font-size:20px;color:${th.color}">${score}/20</strong>
+          <button type="button" data-welcome-attendance="${escapeHTML(String(s.id))}" aria-label="Marquer ${escapeHTML(s.name)} ${s.isAbsent?"présent":"absent"}" style="display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;font:inherit">
+            <span style="font-size:17px;font-weight:950;color:#0f172a">${escapeHTML(s.name)}</span>
+            <strong style="font-size:20px;color:${th.color}">${s.isAbsent?"Absent":`${score}/20`}</strong>
+          </button>
         </div>`;
       }).join("");
 
+      grid.querySelectorAll("[data-welcome-attendance]").forEach(button=>{
+        button.onclick=()=>{
+          const student=currentClass()?.students.find(s=>String(s.id)===button.dataset.welcomeAttendance);
+          if(student) toggleLessonStudentAttendance(student);
+        };
+      });
       wrap.classList.toggle("dense",students.length>18);
 
       wrap.style.display=students.length?"block":"none";
