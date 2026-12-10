@@ -424,3 +424,55 @@ input:focus,textarea:focus,select:focus{border-color:#34d399!important;box-shado
 
 /* Version officielle : aucun bandeau de test ni espace réservé en haut. */
 @media(max-width:720px){body{padding-top:0!important}.zq-v6-main-nav{top:0!important}}
+
+/* The arrival screen scrolls vertically when the class cards need more rows. */
+#zqArrivalModal .zq-arrival-screen {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+#zqArrivalModal .zq-arrival-dock {
+  position: relative !important;
+  inset: auto !important;
+  box-sizing: border-box;
+  width: min(1500px, 94vw) !important;
+  margin: clamp(18px, 5vh, 60px) auto 24px !important;
+  transform: none;
+  padding: clamp(12px, 2vw, 24px) !important;
+}
+#zqArrivalClasses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center !important;
+  overflow: visible;
+}
+#zqArrivalClasses .zq-arrival-class-card {
+  display: flex;
+  flex: 1 1 175px;
+  max-width: 240px;
+  min-width: 0 !important;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin-inline: 0;
+}
+.zq-arrival-class-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.zq-arrival-class-identity span { font-size: 24px; flex: none; }
+.zq-arrival-class-identity strong,
+#zqArrivalClasses .zq-arrival-class-card em,
+#zqArrivalClasses .zq-arrival-class-card .zq-card-result-row b {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+#zqArrivalClasses .zq-arrival-class-card .zq-card-result-row {
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}

@@ -1155,7 +1155,44 @@
     display:none!important;
   }
 </style>
-<link rel="stylesheet" href="./v6.css">
+<link rel="stylesheet" href="./v6.css?v=arrival-grid-1">
+<style>
+[data-prof-panel][hidden],#zqProfSync[hidden],#classSelect[hidden]{display:none!important}
+#zqProfLaunch{margin:0 8px 16px}
+#zqV6MainNav{display:flex;flex-wrap:wrap;justify-content:center;overflow:visible}
+#zqV6MainNav>button{flex:0 1 auto;padding-inline:clamp(12px,2.1vw,30px);text-align:center;white-space:nowrap}
+#zqV6MainNav>button:has(b.show){padding-inline-end:34px}
+#zqV6HomeDashboard #zqCurrentCourseBar{margin-block:18px!important}
+.zq-prof-roster-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.zq-prof-roster-tools[hidden]{display:none}
+#zqRosterGroupActions{padding:9px 10px;border:1px solid #a7f3d0;border-radius:12px;background:#ecfdf5}
+#zqRosterSelection{font-weight:750;color:#164e43}
+
+#zqProfClasses{padding:9px 14px;margin:12px 0}
+#zqProfClasses>summary{cursor:pointer;color:#143b34}
+#zqProfClasses>summary span{margin-inline-start:.55rem;color:#475569;font-size:.85rem}
+#zqProfClasses[open] .zq-v6-class-cards{margin-top:10px}
+.zq-prof-course-toolbar{margin-bottom:12px}
+.zq-prof-course-toolbar .panel{padding:10px 14px}
+.zq-prof-course-toolbar h3{margin:0 0 6px;font-size:.88rem}
+#zqProfSync{margin-top:12px}
+#zqProfSync>summary{cursor:pointer;font-weight:800}
+#zqProfSync[open]>.panel{margin-top:12px}
+#zqOrganizeClassModal .controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(max-width:640px){#zqOrganizeClassModal .controls{grid-template-columns:1fr!important}}
+.kpi-sync strong{font-size:clamp(1rem,2vw,1.35rem)!important}
+</style>
+<style>
+#teacherToolsModal .zq-tools-card{width:min(650px,94vw);max-height:88dvh;overflow:auto}
+#teacherToolsModal .zq-tools-card .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.zq-tool-categories{display:grid;gap:7px;margin-top:14px}
+.zq-tool-categories details{border:1px solid #d6e8e4;border-radius:12px;background:#f8fffc}
+.zq-tool-categories summary{cursor:pointer;padding:11px 14px;color:#153e37;font-weight:850}
+.zq-tool-categories details[open]>summary{color:#0f766e}
+.zq-tool-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:0 10px 10px}
+.zq-tool-actions .btn{min-width:0;white-space:normal;text-align:left}
+@media(max-width:540px){.zq-tool-actions{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div id="zqTeacherEventToastStack"></div>
@@ -1290,31 +1327,13 @@
     </div>
     <nav class="zq-v6-main-nav" id="zqV6MainNav" aria-label="Navigation professeur">
       <button type="button" class="active" data-zq-v6-nav="home">🏕️ <span>Accueil</span></button>
-      <button type="button" data-zq-v6-nav="course">📚 <span>Cours</span></button>
       <button type="button" data-zq-v6-nav="followup">🧭 <span>Suivi</span><b id="zqV6FollowupBadge">0</b></button>
       <button type="button" data-zq-v6-nav="projection">📺 <span>Projection</span></button>
       <button type="button" data-zq-v6-nav="classlife">🏫 <span>Vie de classe</span></button>
       <button type="button" data-zq-v6-nav="tools">🧰 <span>Outils</span></button>
-      <button type="button" id="zqRewardsOpen" data-zq-v6-nav="rewards">🏆 <span>Récompenses</span></button>
       <button type="button" data-zq-v6-nav="student">🧑🏽‍🎓 <span>Vue élève</span></button>
     </nav>
-    <section class="zq-v6-home-dashboard" id="zqV6HomeDashboard">
-      <div class="zq-v6-home-heading">
-        <div><span class="zq-v6-eyebrow">TABLEAU DE BORD</span><h2>Prêt pour la classe ?</h2><p id="zqV6HomeSubtitle">Sélectionne une classe pour préparer la séance.</p></div>
-        <div class="zq-v6-home-orbit" aria-hidden="true"><span>✦</span><b>🧭</b></div>
-      </div>
-      <div class="zq-v6-kpi-grid">
-        <button type="button" class="zq-v6-kpi kpi-class" data-zq-v6-action="course"><span>Classe active</span><strong id="zqV6ClassName">—</strong><small id="zqV6StudentCount">0 élève</small></button>
-        <button type="button" class="zq-v6-kpi kpi-average" data-zq-v6-action="course"><span>Moyenne d’implication</span><strong id="zqV6Average">—</strong><small>sur 20</small></button>
-        <button type="button" class="zq-v6-kpi kpi-alert" data-zq-v6-action="followup"><span>À accompagner</span><strong id="zqV6AlertCount">0</strong><small>élève sous 10</small></button>
-        <button type="button" class="zq-v6-kpi kpi-sync" data-zq-v6-action="sync"><span>Synchronisation</span><strong id="zqV6SyncState">…</strong><small>Supabase</small></button>
-      </div>
-      <div class="zq-v6-class-deck">
-        <div class="zq-v6-class-deck-head"><div><span class="zq-v6-eyebrow">MES CLASSES</span><h3>Choisis ton expédition</h3></div><span id="zqV6ClassDeckHint">Clique sur une classe pour l’ouvrir</span></div>
-        <div class="zq-v6-class-cards" id="zqV6ClassCards"></div>
-      </div>
-      <div class="zq-climate-history-panel" id="zqClimateHistoryPanel"></div>
-      <div class="zq-v6-launchpad">
+      <section id="zqProfLaunch" class="zq-v6-launchpad" data-prof-panel="home">
         <div><span class="zq-v6-eyebrow">LANCER LE COURS</span><h3>Choisis ton écran d’accueil</h3></div>
         <div class="zq-v6-launch-actions">
           <button type="button" class="zq-v6-launch arrival" data-zq-v6-action="arrival"><span>🚪</span><b>Accueil des élèves</b><small>Entrée calme avant le chrono</small></button>
@@ -1323,15 +1342,30 @@
           <button type="button" class="zq-v6-launch amber" data-zq-v6-action="notebooks"><span>📒</span><b>Sortez vos cahiers</b><small>Rituel immédiat</small></button>
           <button type="button" class="zq-v6-launch coral" data-zq-v6-action="end"><span>🏁</span><b>Fin d’heure</b><small>Bilan de la séance</small></button>
         </div>
+      </section>
+    <section data-prof-panel="home" class="zq-v6-home-dashboard" id="zqV6HomeDashboard">
+      <div class="zq-v6-home-heading">
+        <div><span class="zq-v6-eyebrow">TABLEAU DE BORD</span><h2>Prêt pour la classe ?</h2><p id="zqV6HomeSubtitle">Sélectionne une classe pour préparer la séance.</p></div>
+        <div class="zq-v6-home-orbit" aria-hidden="true"><span>✦</span><b>🧭</b></div>
       </div>
-    </section>
-<div class="zq-v6-section-heading"><span>⛺ CAMP DE BASE</span><h2>Préparer et piloter la séance</h2><p>Tout ce qu’il faut avant d’embarquer la classe.</p></div>
-<div id="zqCurrentCourseBar">
+      <details class="zq-v6-class-deck" id="zqProfClasses">
+        <summary><strong>Mes classes</strong><span>Choisis ton expédition</span></summary>
+        <div class="zq-v6-class-cards" id="zqV6ClassCards"></div>
+      </details>
+      <div class="zq-v6-kpi-grid">
+        <button type="button" class="zq-v6-kpi kpi-class" data-zq-v6-action="classes"><span>Classe active</span><strong id="zqV6ClassName">—</strong><small id="zqV6StudentCount">0 élève</small></button>
+        <button type="button" class="zq-v6-kpi kpi-average" data-zq-v6-action="course"><span>Moyenne d’implication</span><strong id="zqV6Average">—</strong><small>sur 20</small></button>
+        <button type="button" class="zq-v6-kpi kpi-alert" data-zq-v6-action="followup"><span>À accompagner</span><strong id="zqV6AlertCount">0</strong><small>élève sous 10</small></button>
+        <button type="button" class="zq-v6-kpi kpi-sync" data-zq-v6-action="sync"><span>Synchronisation</span><strong id="zqV6SyncState">…</strong><small>Supabase</small></button>
+      </div>
+<div id="zqCurrentCourseBar" style="display:none">
       <div><strong id="zqCurrentCourseTitle">🗓️ Prochain cours</strong><div id="zqCurrentCourseSub" class="muted" style="margin-top:3px">Chargement de l’emploi du temps…</div></div>
       <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn green" id="zqGoCurrentCourseBtn">▶ Aller au cours</button><button class="btn outline" id="zqDismissCourseBtn">✕</button></div>
     </div>
-    
-    <div id="zqQuickReminderPanel" style="margin:0 0 14px;padding:13px 15px;border:2px solid #fed7aa;background:#fff7ed;border-radius:18px">
+
+      <div class="zq-climate-history-panel" id="zqClimateHistoryPanel"></div>
+    </section>
+    <section id="zqProfFollowup" data-prof-panel="followup" hidden>    <div id="zqQuickReminderPanel" style="margin:0 0 14px;padding:13px 15px;border:2px solid #fed7aa;background:#fff7ed;border-radius:18px">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
         <div><strong style="font-size:17px">🔔 À ne pas oublier</strong></div>
         <button type="button" class="btn outline" id="zqQuickReminderSeeAll">Gérer les rappels</button>
@@ -1351,57 +1385,9 @@
       </div>
       <div id="zqStudentFollowupContent" class="muted" style="margin-top:9px;font-weight:750">Chargement du suivi…</div>
     </div>
-<div class="zq-v6-command-heading"><span>⚙️ POSTE DE COMMANDE</span><h2>Organiser la classe</h2><p>Élèves, groupes et période au même endroit.</p></div>
-<div id="supabaseTeacherStatus" class="panel zq-v6-sync-strip" style="margin-bottom:12px;border:1px solid #a7f3d0;background:#ecfdf5;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
-      <div>
-        <strong>☁️ Supabase actif</strong>
-        <div class="muted" style="margin-top:4px">Les classes et élèves affichés ici viennent maintenant de Supabase.</div>
-        <div id="teacherSyncError" role="status" hidden></div>
-      </div>
-      <div id="realtimeSyncStatus" style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:white;border:1px solid #a7f3d0;font-size:12px;font-weight:900">
-        <span id="realtimeSyncDot" style="width:9px;height:9px;border-radius:50%;background:#f59e0b"></span>
-        <span id="realtimeSyncText">En attente de synchronisation…</span>
-      </div>
-      <button type="button" class="btn outline" id="teacherSyncNow">↻ Synchroniser</button>
-    </div>
-
-    <div class="controls">
-      <div class="panel zq-v6-control-card control-student">
-        <h3>Ajouter un élève</h3>
-        <div class="row wrap">
-          <input id="newStudentInput" placeholder="Prénom de l'élève" />
-          <button class="btn green" id="addStudentBtn">Ajouter</button>
-          <button class="btn outline" id="bulkStudentsBtn">👥 Ajouter une liste</button>
-        </div>
-      </div>
-
-      <div class="panel zq-v6-control-card control-class">
-        <h3>Ajouter une classe</h3>
-        <div class="row">
-          <input id="newClassInput" placeholder="Ex. 6e B, 6e C, 6e D" />
-          <button class="btn gray" id="addClassBtn">Créer</button>
-        </div>
-      </div>
-
-      <div class="panel zq-v6-control-card control-active">
-        <h3>Classe active</h3>
-        <div class="row">
-          <select id="classSelect" style="width:100%;border:1px solid #e2e8f0;background:rgba(255,255,255,.9);border-radius:999px;padding:10px 14px;"></select>
-        </div>
-      </div>
-    </div>
-
-    <div class="filters">
-      <div class="panel zq-v6-control-card control-groups">
-        <h3>Gestion des groupes</h3>
-        <div class="row wrap">
-          <button class="btn outline small" id="selectModeBtn">Sélection : off</button>
-          <button class="btn outline small" id="assignG1Btn">Mettre en G1</button>
-          <button class="btn outline small" id="assignG2Btn">Mettre en G2</button>
-          <button class="btn outline small" id="assignNoneBtn">Retirer du groupe</button>
-          <button class="btn outline small" id="clearSelectionBtn">Effacer sélection</button>
-        </div>
-      </div>
+</section>
+    <section id="zqProfCourse" data-prof-panel="home">
+      <div class="zq-prof-course-toolbar">
       <div class="panel zq-v6-control-card control-view">
         <h3>Vue du cours</h3>
         <div class="row wrap">
@@ -1410,9 +1396,8 @@
           <button class="toolbar-chip" id="viewG2Btn">Groupe 2</button>
         </div>
       </div>
-    </div>
-
-
+</div>
+    <div hidden>
     <div class="panel" style="margin-bottom:12px">
       <div class="mode-panel">
         <div>
@@ -1431,26 +1416,47 @@
       </div>
     </div>
 
-    <div class="panel zq-v6-period-card" style="margin-bottom:16px">
-      <h3>Période de notation</h3>
-      <div class="row wrap">
-        <div class="toolbar-chip active" id="periodLabel">Période 1</div>
-        <div class="toolbar-chip" id="periodAverageLabel">Indice = 5 derniers cours, pondéré vers les plus récents</div>
-        <button class="btn primary small" id="openPeriodBtn">Gérer les périodes</button>
-      </div>
     </div>
-
     <div class="zq-v6-roster-heading">
       <div><span>🧑🏽‍🎓 ÉQUIPE EN MISSION</span><h2>La classe en direct</h2><p>Présence et points restent accessibles en un seul geste.</p></div>
       <div class="zq-v6-roster-legend"><span class="good">16–20</span><span class="watch">13–15</span><span class="alert">10–12</span><span class="danger">Sous 10</span></div>
     </div>
     <div class="layout zq-v6-live-class">
       <div>
-        <button type="button" class="btn outline" id="batchPointBtn" style="margin-bottom:10px">➖ Retirer des points à plusieurs élèves</button>
+        <div class="zq-prof-roster-tools">
+          <button type="button" class="btn outline" id="batchPointBtn">➖ Retirer des points à plusieurs élèves</button>
+          <button type="button" class="btn outline" id="selectModeBtn" aria-pressed="false">👥 Sélectionner pour un groupe</button>
+          <button type="button" class="btn outline" id="openPeriodBtn">🗓 Gérer les périodes</button>
+          <span id="periodLabel" class="toolbar-chip"></span>
+          <span id="periodAverageLabel" hidden>Indice = 5 derniers cours, pondéré vers les plus récents</span>
+        </div>
+        <div class="zq-prof-roster-tools" id="zqRosterGroupActions" hidden>
+          <span id="zqRosterSelection" role="status">Clique sur les élèves à sélectionner.</span>
+          <button type="button" class="btn outline small" id="assignG1Btn" disabled>Mettre en G1</button>
+          <button type="button" class="btn outline small" id="assignG2Btn" disabled>Mettre en G2</button>
+          <button type="button" class="btn outline small" id="assignNoneBtn" disabled>Retirer du groupe</button>
+          <button type="button" class="btn outline small" id="clearSelectionBtn" disabled>Effacer la sélection</button>
+        </div>
         <div class="muted" id="batchPointResult" role="status"></div>
         <div class="grid" id="studentsGrid"></div>
       </div>
     </div>
+    <details id="zqProfSync" class="panel" hidden><summary>Informations de synchronisation</summary>
+<div id="supabaseTeacherStatus" class="panel zq-v6-sync-strip" style="margin-bottom:12px;border:1px solid #a7f3d0;background:#ecfdf5;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <div>
+        <strong>☁️ Supabase actif</strong>
+        <div class="muted" style="margin-top:4px">Les classes et élèves affichés ici viennent maintenant de Supabase.</div>
+        <div id="teacherSyncError" role="status" hidden></div>
+      </div>
+      <div id="realtimeSyncStatus" style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:white;border:1px solid #a7f3d0;font-size:12px;font-weight:900">
+        <span id="realtimeSyncDot" style="width:9px;height:9px;border-radius:50%;background:#f59e0b"></span>
+        <span id="realtimeSyncText">En attente de synchronisation…</span>
+      </div>
+      <button type="button" class="btn outline" id="teacherSyncNow">↻ Synchroniser</button>
+    </div>
+
+</details>
+    </section>
   </div>
 
 
@@ -1607,33 +1613,97 @@ Noah"
   </div>
 
 
-  <div class="modal" id="teacherToolsModal">
-    <div class="modal-card" style="width:min(900px,94vw)">
+  <div class="modal" id="zqOrganizeClassModal" role="dialog" aria-modal="true" aria-labelledby="zqOrganizeClassTitle">
+    <div class="modal-card" style="width:min(760px,94vw);max-height:88dvh;overflow:auto">
       <div class="modal-header">
-        <div><h2 style="margin:0">🧰 Outils</h2><div class="muted">Les fonctions ponctuelles, rangées au même endroit.</div></div>
+        <h2 id="zqOrganizeClassTitle">Organiser la classe</h2>
+        <button type="button" class="btn outline" id="zqCloseOrganizeClass">Fermer</button>
+      </div>
+      <label style="display:grid;gap:6px;margin:12px 0;font-weight:800">
+        Classe active
+        <select id="classSelect"></select>
+      </label>
+    <div class="controls">
+      <div class="panel zq-v6-control-card control-student">
+        <h3>Ajouter un élève</h3>
+        <div class="row wrap">
+          <input id="newStudentInput" placeholder="Prénom de l'élève" />
+          <button class="btn green" id="addStudentBtn">Ajouter</button>
+          <button class="btn outline" id="bulkStudentsBtn">👥 Ajouter une liste</button>
+        </div>
+      </div>
+
+      <div class="panel zq-v6-control-card control-class">
+        <h3>Ajouter une classe</h3>
+        <div class="row">
+          <input id="newClassInput" placeholder="Ex. 6e B, 6e C, 6e D" />
+          <button class="btn gray" id="addClassBtn">Créer</button>
+        </div>
+      </div>
+
+    </div>
+    </div>
+  </div>
+
+  <div class="modal" id="teacherToolsModal">
+    <div class="modal-card zq-tools-card">
+      <div class="modal-header">
+        <h2 style="margin:0">🧰 Outils</h2>
         <button class="btn outline" id="closeTeacherToolsBtn">Fermer</button>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:16px">
-        <button class="btn outline teacher-tool-launch" data-target="teacherRulesBtn">📜 Règles</button>
-        <button class="btn outline teacher-tool-launch" data-target="openHistoryBtn">🕘 Historique</button>
-        <button class="btn outline teacher-tool-launch" data-target="averagesBtn">📊 Indices d’implication</button>
-        <button class="btn outline" id="zqOpenOfficialGrades">📋 Notes de trimestre</button>
-        <button class="btn outline teacher-tool-launch" data-target="classAnalyticsBtn">📈 Analyse classe</button>
-        <button class="btn outline teacher-tool-launch" data-target="resourcesBtn">📚 Ressources</button>
-        <button class="btn outline" id="independentChallengeBtn">🎁 Publier un défi</button>
-        <button class="btn outline teacher-tool-launch" data-target="meritStudentsBtn">🌟 Élèves méritants</button>
-        <button class="btn outline teacher-tool-launch" data-target="successCardsBtn">🏆 Cartes Réussite</button>
-        <button class="btn outline teacher-tool-launch" data-target="classRolesBtn">🎖️ Rôles</button>
-        <button class="btn outline" id="zqElectionToolBtn" style="display:none">🗳️ Élections</button>
-        <button class="btn outline" id="zqNotebookToolBtn">📒 Vérification des cahiers</button>
-        <button class="btn outline teacher-tool-launch" data-target="schoolMaterialsBtn">🎒 Vérification du matériel</button>
-        <button class="btn outline teacher-tool-launch" data-target="waitingModeBtn">🌙 Mode attente</button>
-        <button class="btn outline teacher-tool-launch" data-target="studentCodesBtn">🔑 Codes élèves</button>
-        <button class="btn outline teacher-tool-launch" data-target="studentConnectionsBtn">👁️ Connexions élèves</button>
-        <button class="btn outline teacher-tool-launch" data-target="establishmentAccessBtn">🏫 Accès établissement</button>
-        <button class="btn outline teacher-tool-launch" data-target="classMessagesBtn">📢 Message classe</button>
-        <button class="btn outline teacher-tool-launch" data-target="zqScheduleBtn">🗓️ Mes créneaux</button>
-        <button class="btn outline teacher-tool-launch" data-target="zqRemindersBtn">🔔 À ne pas oublier</button>
+      <div class="zq-tool-categories">
+        <details name="zq-teacher-tool-categories">
+          <summary>Préparer et animer le cours</summary>
+          <div class="zq-tool-actions">
+            <button class="btn outline teacher-tool-launch" data-target="teacherRulesBtn">📜 Règles</button>
+            <button class="btn outline teacher-tool-launch" data-target="resourcesBtn">📚 Ressources</button>
+            <button class="btn outline teacher-tool-launch" data-target="waitingModeBtn">🌙 Mode attente</button>
+          </div>
+        </details>
+        <details name="zq-teacher-tool-categories">
+          <summary>Organiser la classe</summary>
+          <div class="zq-tool-actions">
+            <button type="button" class="btn outline" id="zqOpenOrganizeClass">⚙️ Gestion des classes et des élèves</button>
+            <button class="btn outline teacher-tool-launch" data-target="classRolesBtn">🎖️ Rôles</button>
+            <button class="btn outline teacher-tool-launch" data-target="zqScheduleBtn">🗓️ Mes créneaux</button>
+            <button class="btn outline" id="zqElectionToolBtn" style="display:none">🗳️ Élections</button>
+          </div>
+        </details>
+        <details name="zq-teacher-tool-categories">
+          <summary>Vérifier et communiquer</summary>
+          <div class="zq-tool-actions">
+            <button class="btn outline" id="zqNotebookToolBtn">📒 Vérification des cahiers</button>
+            <button class="btn outline teacher-tool-launch" data-target="schoolMaterialsBtn">🎒 Vérification du matériel</button>
+            <button class="btn outline teacher-tool-launch" data-target="classMessagesBtn">📢 Message classe</button>
+            <button class="btn outline teacher-tool-launch" data-target="zqRemindersBtn">🔔 À ne pas oublier</button>
+          </div>
+        </details>
+        <details name="zq-teacher-tool-categories">
+          <summary>Suivre les résultats</summary>
+          <div class="zq-tool-actions">
+            <button class="btn outline teacher-tool-launch" data-target="openHistoryBtn">🕘 Historique</button>
+            <button class="btn outline teacher-tool-launch" data-target="averagesBtn">📊 Indices d’implication</button>
+            <button class="btn outline teacher-tool-launch" data-target="classAnalyticsBtn">📈 Analyse classe</button>
+            <button class="btn outline" id="zqOpenOfficialGrades">📋 Notes de trimestre</button>
+          </div>
+        </details>
+        <details name="zq-teacher-tool-categories">
+          <summary>Valoriser les élèves</summary>
+          <div class="zq-tool-actions">
+            <button type="button" class="btn outline" id="zqRewardsOpen">🏆 Récompenses</button>
+            <button class="btn outline teacher-tool-launch" data-target="meritStudentsBtn">🌟 Élèves méritants</button>
+            <button class="btn outline teacher-tool-launch" data-target="successCardsBtn">🏆 Cartes Réussite</button>
+            <button class="btn outline" id="independentChallengeBtn">🎁 Publier un défi</button>
+          </div>
+        </details>
+        <details name="zq-teacher-tool-categories">
+          <summary>Gérer les accès</summary>
+          <div class="zq-tool-actions">
+            <button class="btn outline teacher-tool-launch" data-target="studentCodesBtn">🔑 Codes élèves</button>
+            <button class="btn outline teacher-tool-launch" data-target="studentConnectionsBtn">👁️ Connexions élèves</button>
+            <button class="btn outline teacher-tool-launch" data-target="establishmentAccessBtn">🏫 Accès établissement</button>
+          </div>
+        </details>
       </div>
       <div style="display:none">
         <button id="teacherRulesBtn"></button><button id="openHistoryBtn"></button>
@@ -2989,7 +3059,7 @@ Noah"
         <div id="zqWelcomeAnnouncement" style="display:none;width:min(980px,92%);margin-top:18px;padding:14px 22px;border-radius:20px;background:#fff7ed;border:3px solid #fb923c;color:#9a3412;font-size:clamp(22px,3vw,38px);font-weight:1000;line-height:1.18;box-shadow:0 10px 28px rgba(154,52,18,.18);white-space:pre-wrap"></div>
 
         <div id="welcomeFixedScores" style="display:none;margin-top:16px;width:min(1120px,94%);text-align:center">
-          <div style="font-size:18px;font-weight:900;opacity:.78;margin-bottom:9px">📊 VOS SCORES ACTUELS · Clique sur un nom pour l’appel</div>
+          <div style="font-size:18px;font-weight:900;opacity:.78;margin-bottom:9px"><span id="zqWelcomeAttendanceTitle">📊 Appel</span></div>
           <div id="welcomeFixedScoresGrid" style="display:flex;flex-wrap:wrap;justify-content:center;gap:7px 9px"></div>
         </div>
         <div id="welcomeTicker" style="display:none;margin-top:22px;min-height:62px;max-width:1050px;width:92%;align-items:center;justify-content:center;text-align:center">
@@ -3724,9 +3794,18 @@ Noah"
     function renderViewButtons(){
       const set=(id,on)=> document.getElementById(id).classList.toggle("active",on);
       set("viewAllBtn",state.viewMode==="all"); set("viewG1Btn",state.viewMode==="g1"); set("viewG2Btn",state.viewMode==="g2");
-      document.getElementById("selectModeBtn").textContent=`Sélection : ${state.selectionMode?"on":"off"}`;
-      document.getElementById("selectModeBtn").classList.toggle("active",state.selectionMode);
-      document.getElementById("periodLabel").textContent=currentClass().currentPeriodName || "Période 1";
+      const selecting=state.selectionMode;
+      const selectionButton=document.getElementById("selectModeBtn");
+      selectionButton.textContent=selecting?"Terminer la sélection":"👥 Sélectionner pour un groupe";
+      selectionButton.classList.toggle("active",selecting);
+      selectionButton.setAttribute("aria-pressed",String(selecting));
+      document.getElementById("zqRosterGroupActions").hidden=!selecting;
+      const count=(currentClass()?.students||[]).filter(student=>state.selectedStudentIds.includes(student.id)).length;
+      document.getElementById("zqRosterSelection").textContent=count?`${count} élève${count===1?"":"s"} sélectionné${count===1?"":"s"}`:"Clique sur les élèves à sélectionner.";
+      for(const id of ["assignG1Btn","assignG2Btn","assignNoneBtn","clearSelectionBtn"]){
+        document.getElementById(id).disabled=count===0;
+      }
+      document.getElementById("periodLabel").textContent=currentClass()?.currentPeriodName || "Période 1";
     }
 
     function toggleSelection(studentId){
@@ -9193,13 +9272,17 @@ Noah"
       loadProjectionFiles();
       if(pdfDoc)renderPdfPage();
     }
+    function studentsInLessonGroup(cls){
+      const students=cls?.students||[];
+      return ["g1","g2"].includes(state.viewMode)?students.filter(student=>student.group===state.viewMode):students;
+    }
     function renderPdfPointsDrawer(){
       const cls=currentClass();
       const wrap=document.getElementById("pdfPointsStudents");
       const title=document.getElementById("pdfPointsClassName");
       if(!wrap||!title)return;
-      title.textContent=cls?.name||"Classe active";
-      const students=cls?.students||[];
+      title.textContent=`${cls?.name||"Classe active"} · ${zqViewLabel(state.viewMode)}`;
+      const students=studentsInLessonGroup(cls);
       wrap.innerHTML=students.length?students.map(student=>`
         <div class="pdf-point-student" data-student-id="${escapeHTML(String(student.id))}">
           <strong>${escapeHTML(student.name)}</strong>
@@ -11621,12 +11704,20 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
         }
       }
 
-      for(let offset=0;offset<studentIds.length;offset+=15){
-        await loadBatch(studentIds.slice(offset,offset+15));
+      try{
+        for(let offset=0;offset<studentIds.length;offset+=15){
+          await loadBatch(studentIds.slice(offset,offset+15));
+        }
+        return {rows,error:null};
+      }catch(error){
+        return {rows,error};
       }
-      // A timeout can split a batch after some of its pages have loaded.
-      return [...new Map(rows.map(row=>[row.id,row])).values()]
-        .sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+    }
+
+    function cachedTeacherRemarkRows(classes){
+      return classes.flatMap(cls=>cls.students.flatMap(student=>(student.teacherRemarks||[]).map(row=>({
+        id:row.id,student_id:student.id,remark:row.text,created_at:row.createdAt
+      }))));
     }
 
     function teacherRosterVersion(classes){
@@ -11640,6 +11731,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
     async function loadTeacherSupabaseData(){
       zqFullReloadCount++;
       console.info(`[ZenQuest perf] chargement complet #${zqFullReloadCount}`,new Date().toLocaleTimeString());
+      const cachedRemarks=cachedTeacherRemarkRows(state.classes||[]);
       const transientByStudent=new Map();
       const legacyNotebookMigrations=[];
       (state.classes||[]).forEach(c=>(c.students||[]).forEach(s=>{
@@ -11661,7 +11753,8 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       if(classError) throw new Error("Impossible de charger tes classes Supabase : "+classError.message);
 
       const classIds=(classes||[]).map(c=>c.id);
-      let zqAllStudents=[], zqAllPeriods=[], zqAllRemarks=[], zqAllScores=[], zqAllPeriodResults=[], zqAllMessages=[], zqAllFollowups=[];
+      let historyError=null, historyClassId=null, historyClassLoaded=false;
+      let zqAllStudents=[], zqAllPeriods=[], zqAllRemarks=cachedRemarks, zqAllScores=[], zqAllPeriodResults=[], zqAllMessages=[], zqAllFollowups=[];
 
       if(classIds.length){
         const [studentsRes,periodsRes,messagesRes,followupsRes]=await Promise.all([
@@ -11726,7 +11819,10 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
         const allStudentIds=zqAllStudents.map(st=>st.id);
         if(allStudentIds.length){
           const currentPeriodIds=zqAllPeriods.filter(p=>p.is_current).map(p=>p.id);
-          const remarksPromise=loadTeacherRemarks(allStudentIds,AbortSignal.timeout(12000));
+          historyClassId=currentClass()?.id;
+          const historyStudentIds=zqAllStudents.filter(student=>student.class_id===historyClassId).map(student=>student.id);
+          const historyStudentSet=new Set(historyStudentIds);
+          const remarksPromise=loadTeacherRemarks(historyStudentIds,AbortSignal.timeout(12000));
 
           const scoresPromise=currentPeriodIds.length
             ? supabaseClient.from("lesson_scores")
@@ -11740,10 +11836,14 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
             .in("student_id",allStudentIds)
             .order("created_at",{ascending:true}).abortSignal(AbortSignal.timeout(15000));
           try{
-            const [remarks,scoresRes,periodResultsRes]=await Promise.all([remarksPromise,scoresPromise,periodResultsPromise]);
+            const [history,scoresRes,periodResultsRes]=await Promise.all([remarksPromise,scoresPromise,periodResultsPromise]);
+            historyError=history.error;
+            historyClassLoaded=!historyError;
+            const cached=historyError?cachedRemarks:cachedRemarks.filter(row=>!historyStudentSet.has(row.student_id));
+            zqAllRemarks=[...new Map([...cached,...history.rows].map(row=>[row.id,row])).values()]
+              .sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
             if(scoresRes.error) throw new Error("Impossible de charger les scores : "+scoresRes.error.message);
             if(periodResultsRes.error) throw new Error("Impossible de charger les anciennes périodes : "+periodResultsRes.error.message);
-            zqAllRemarks=remarks;
             zqAllScores=scoresRes.data||[];
             zqAllPeriodResults=periodResultsRes.data||[];
           }catch(error){
@@ -11838,7 +11938,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
             s.notebookChecks=s.notebookChecks||[];
             s.notebookChecks.push(record);
             cloudIds.add(String(record.id));
-            legacyNotebookMigrations.push({student:s,record});
+            if(historyClassLoaded&&mappedClass.id===historyClassId) legacyNotebookMigrations.push({student:s,record});
           });
           // lastAction is deliberately NOT restored: point animations are one-shot.
         });
@@ -11875,6 +11975,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       }
       save();
       setTimeout(()=>zqLoadScheduleAndReminders().catch(()=>{}),0);
+      if(historyError&&currentClass()?.id===historyClassId) throw new Error("Historique incomplet. "+(historyError.message||String(historyError)));
       if(!state.classes.length){
         state.currentClassId=null;
       }else if(!state.classes.some(c=>c.id===state.currentClassId)){
@@ -12091,7 +12192,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       teacherSyncFailed=Boolean(error);
       const message=document.getElementById("teacherSyncError");
       message.hidden=!error;
-      message.textContent=error ? "⚠️ Données possiblement anciennes. "+(error.message||String(error)) : "";
+      message.textContent=error ? "⚠️ "+(error.message||String(error)) : "";
     }
 
     function setRealtimeStatus(mode,text){
@@ -12151,7 +12252,7 @@ ${schoolMaterialsStudentHTML(remarks,remarks)}
       }catch(err){
         console.error("REALTIME REFRESH ERROR",err);
         setTeacherSyncError(err);
-        setRealtimeStatus("error","Synchronisation interrompue");
+        setRealtimeStatus("error",err?.message?.startsWith("Historique incomplet.")?"Historique incomplet":"Synchronisation interrompue");
         render();
       }finally{
         realtimeRefreshRunning=false;
@@ -13484,7 +13585,7 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       bar.classList.remove("zq-now","zq-done");bar.style.display="flex";dismiss.style.display="none";
       if(!zqScheduleSlots.length){
         title.textContent="🗓️ Prochain cours";
-        sub.textContent="Aucun créneau enregistré · Outils → Mes créneaux";
+        bar.style.display="none";
         btn.style.display="none";delete bar.dataset.slotId;return;
       }
       const now=new Date(),current=zqCurrentSlot(now);
@@ -13506,7 +13607,12 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       title.textContent="🗓️ Prochain cours";sub.textContent="Aucun prochain cours trouvé dans les 3 semaines.";btn.style.display="none";delete bar.dataset.slotId;
     }
     async function zqGoToSlot(slot){
-      if(!slot)return;state.currentClassId=slot.class_id;latestUserSelectedClassId=slot.class_id;classSelectionRevision++;state.viewMode=slot.view_mode||"all";state.appMode="prof";save();render();startBoardRemoteChannel();
+      if(!slot)return;
+      state.viewMode=slot.view_mode||"all";
+      const select=document.getElementById("classSelect");
+      select.value=String(slot.class_id);
+      select.dispatchEvent(new Event("change",{bubbles:true}));
+      document.querySelector('[data-zq-v6-action="course"]')?.click();
     }
     function zqFillClassSelects(){
       const opts=state.classes.map(c=>`<option value="${c.id}">${escapeHTML(c.name)}</option>`).join("");
@@ -13607,6 +13713,8 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       const info=document.getElementById("zqQuickReminderUpcoming");
       if(!info)return;
       const next=zqReminders[0];
+      const badge=document.getElementById("zqV6FollowupBadge");
+      if(badge){const count=(currentClass()?.students||[]).filter(s=>Number(s.points)<10).length+zqReminders.length;badge.textContent=String(count);badge.classList.toggle("show",count>0);}
       if(!next){
         info.textContent="Aucun rappel en attente.";
         return;
@@ -13703,7 +13811,10 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
     }
 
     document.getElementById("addStudentBtn").onclick=addStudentToSupabase;
-    document.getElementById("bulkStudentsBtn").onclick=openBulkStudentsModal;
+    document.getElementById("bulkStudentsBtn").onclick=()=>{
+      document.getElementById("zqOrganizeClassModal").classList.remove("show");
+      openBulkStudentsModal();
+    };
     document.getElementById("closeBulkStudentsBtn").onclick=()=>document.getElementById("bulkStudentsModal").classList.remove("show");
     document.getElementById("confirmBulkStudentsBtn").onclick=addBulkStudentsToSupabase;
     document.getElementById("bulkStudentsTextarea").addEventListener("input",()=>{
@@ -13777,6 +13888,7 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       save();
       render();
       startBoardRemoteChannel();
+      refreshTeacherFromRealtime();
     };
     document.getElementById("endLessonBtn").onclick=endLesson;
     document.getElementById("loginBtn").onclick=login;
@@ -13982,9 +14094,8 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       if(!wrap || !grid) return;
 
       const cls=currentClass();
-      const students=(cls?.students||[])
-        .slice()
-        .sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+      const students=studentsInLessonGroup(cls).slice().sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+      document.getElementById("zqWelcomeAttendanceTitle").textContent="📊 Appel · "+zqViewLabel(state.viewMode);
 
       grid.innerHTML=students.map(s=>{
         const score=Number(s.points||0);
@@ -14005,7 +14116,8 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       });
       wrap.classList.toggle("dense",students.length>18);
 
-      wrap.style.display=students.length?"block":"none";
+      if(!students.length) grid.textContent="Aucun élève dans ce groupe.";
+      wrap.style.display="block";
     }
 
     function shuffleWelcomeDeck(){
@@ -14328,7 +14440,12 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
     initAuth();
   
     // Navigation prof : panneau des outils secondaires
-    document.getElementById("teacherToolsBtn").onclick=()=>document.getElementById("teacherToolsModal").classList.add("show");
+    document.getElementById("teacherToolsBtn").onclick=()=>{
+      const tools=document.getElementById("teacherToolsModal");
+      tools.querySelectorAll(".zq-tool-categories details[open]").forEach(category=>category.open=false);
+      tools.classList.add("show");
+    };
+    document.getElementById("zqRewardsOpen").addEventListener("click",()=>document.getElementById("teacherToolsModal").classList.remove("show"));
     document.getElementById("closeTeacherToolsBtn").onclick=()=>document.getElementById("teacherToolsModal").classList.remove("show");
     document.querySelectorAll(".teacher-tool-launch").forEach(btn=>{
       btn.onclick=()=>{
@@ -15023,7 +15140,17 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
     const $=id=>document.getElementById(id);
     const navButtons=()=>[...document.querySelectorAll("[data-zq-v6-nav]")];
     function setActive(name){navButtons().forEach(b=>b.classList.toggle("active",b.dataset.zqV6Nav===name));}
-    function goTo(id,name){const target=$(id);if(target){setActive(name);target.scrollIntoView({behavior:"smooth",block:"start"});}}
+    function goTo(id,name){
+      document.querySelectorAll("[data-prof-panel]").forEach(panel=>{
+        panel.hidden=!panel.dataset.profPanel.split(" ").includes(name);
+      });
+      $("zqProfSync").hidden=id!=="zqProfSync";
+      const target=$(id);
+      if(target){
+        setActive(name);
+        target.scrollIntoView({behavior:"smooth",block:"start"});
+      }
+    }
     function clickExisting(id){const el=$(id);if(el){el.click();return true;}return false;}
     function v6Class(){try{return typeof currentClass==="function"?currentClass():null;}catch{return null;}}
     function v6Classes(){try{return Array.isArray(state?.classes)?state.classes:[];}catch{return [];}}
@@ -15055,8 +15182,9 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       if($("zqV6Average")) $("zqV6Average").textContent=scores.length?(Math.round(scores.reduce((a,b)=>a+b,0)/scores.length*10)/10).toLocaleString("fr-FR"):"—";
       if($("zqV6AlertCount")) $("zqV6AlertCount").textContent=String(alerts.length);
       if($("zqV6HomeSubtitle")) $("zqV6HomeSubtitle").textContent=cls?`${cls.name} • ${students.length} élève${students.length>1?"s":""} • ${cls.currentPeriodName||"période en cours"}`:"Sélectionne une classe pour préparer la séance.";
-      const badge=$("zqV6FollowupBadge");if(badge){badge.textContent=String(alerts.length);badge.classList.toggle("show",alerts.length>0);}
-      const syncText=$("realtimeSyncText")?.textContent?.trim()||"Connexion…";if($("zqV6SyncState")) $("zqV6SyncState").textContent=/direct|synchronis|connect/i.test(syncText)?"En direct":syncText.replace("…","");
+      const badge=$("zqV6FollowupBadge");if(badge){badge.textContent=String(alerts.length+zqReminders.length);badge.classList.toggle("show",alerts.length+zqReminders.length>0);}
+      const syncText=$("realtimeSyncText")?.textContent?.trim()||"";
+      if($("zqV6SyncState")) $("zqV6SyncState").textContent=syncText.startsWith("Historique incomplet")?"Historique partiel":syncText.startsWith("Données synchronisées")?"À jour":syncText.startsWith("Synchronisation interrompue")?"À relancer":"En cours";
       renderV6ClassDeck();
       renderClimateHistory(cls);
     }
@@ -15067,14 +15195,29 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
     function renderArrivalClasses(){
       const wrap=$("zqArrivalClasses");if(!wrap)return;
       const current=v6Class(),hidden=arrivalHiddenClassIds(),classes=v6Classes().filter(cls=>!hidden.has(String(cls.id)));
-      wrap.innerHTML=classes.length?classes.map((cls,i)=>{const students=Array.isArray(cls.students)?cls.students:[],scores=students.map(s=>Number(s.points)).filter(Number.isFinite),avg=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length*10)/10:null,cl=recentClassClimate(cls);return `<button type="button" data-zq-arrival-class="${safe(cls.id)}" class="${String(cls.id)===String(current?.id)?"active":""}" style="--arrival-accent:${classColors[i%classColors.length]}"><span>${["🛶","🗺️","⛰️","🌿","🧭","🏕️"][i%6]}</span><strong>${safe(cls.name||"Classe")}</strong><small>${students.length} élève${students.length>1?"s":""}</small><em>${avg===null?"Pas encore de moyenne":`Moyenne ${avg.toLocaleString("fr-FR")}/20`}</em><span class="zq-card-result-row"><b class="zq-climate-badge" style="--badge-color:${cl.color};--badge-bg:${cl.bg}">${cl.emoji} ${safe(cl.label)}</b>${collectiveStarBadge(cls)}</span></button>`;}).join(""):'<div class="muted">Aucune classe affichée. Utilise « Classes affichées » pour en remettre une.</div>';
+      wrap.innerHTML=classes.length?classes.map((cls,i)=>{
+        const students=Array.isArray(cls.students)?cls.students:[];
+        const scores=students.map(student=>Number(student.points)).filter(Number.isFinite);
+        const avg=scores.length?Math.round(scores.reduce((sum,score)=>sum+score,0)/scores.length*10)/10:null;
+        const climate=recentClassClimate(cls);
+        const active=String(cls.id)===String(current?.id);
+        return `<button type="button" class="zq-arrival-class-card ${active?"active":""}" data-zq-arrival-class="${safe(cls.id)}" style="--arrival-accent:${classColors[i%classColors.length]}">
+          <div class="zq-arrival-class-identity">
+            <span aria-hidden="true">${["🛶","🗺️","⛰️","🌿","🧭","🏕️"][i%6]}</span>
+            <strong>${safe(cls.name||"Classe")}</strong>
+          </div>
+          <small>${students.length} élève${students.length>1?"s":""}</small>
+          <em>${avg===null?"Pas encore de moyenne":`Moyenne ${avg.toLocaleString("fr-FR")}/20`}</em>
+          <div class="zq-card-result-row"><b class="zq-climate-badge" style="--badge-color:${climate.color};--badge-bg:${climate.bg}">${climate.emoji} ${safe(climate.label)}</b>${collectiveStarBadge(cls)}</div>
+        </button>`;
+      }).join(""):'<div class="muted">Aucune classe affichée. Utilise « Classes affichées » pour en remettre une.</div>';
     }
     function renderArrivalClassManager(){
       const wrap=$("zqArrivalManagerList");if(!wrap)return;
       const hidden=arrivalHiddenClassIds();
       wrap.innerHTML=v6Classes().map((cls,i)=>`<button type="button" data-zq-arrival-toggle-class="${safe(cls.id)}" class="${hidden.has(String(cls.id))?"hidden-class":""}" style="--arrival-accent:${classColors[i%classColors.length]}"><span>${hidden.has(String(cls.id))?"🙈":"👁"}</span><strong>${safe(cls.name||"Classe")}</strong><small>${hidden.has(String(cls.id))?"Masquée dans le sas":"Visible dans le sas"}</small></button>`).join("");
     }
-    function openArrivalClassManager(){renderArrivalClassManager();$("zqArrivalClassManager")?.classList.add("show");$("zqArrivalClassManager")?.setAttribute("aria-hidden","false");}
+    function openArrivalClassManager(){renderArrivalClassManager();$("zqArrivalModal").querySelector(".zq-arrival-screen").scrollTop=0;$("zqArrivalClassManager")?.classList.add("show");$("zqArrivalClassManager")?.setAttribute("aria-hidden","false");}
     function closeArrivalClassManager(){$("zqArrivalClassManager")?.classList.remove("show");$("zqArrivalClassManager")?.setAttribute("aria-hidden","true");renderArrivalClasses();}
     function toggleArrivalClassVisibility(id){const hidden=arrivalHiddenClassIds(),key=String(id);if(hidden.has(key))hidden.delete(key);else hidden.add(key);saveArrivalHiddenClassIds(hidden);renderArrivalClassManager();renderArrivalClasses();}
     let arrivalClassId=null,arrivalViewMode="all";
@@ -15083,7 +15226,7 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       document.querySelectorAll("[data-zq-arrival-group]").forEach(btn=>btn.classList.toggle("active",btn.dataset.zqArrivalGroup===arrivalViewMode));
     }
     function openArrival(){
-      arrivalClassId=null;renderArrivalClasses();if(typeof updateZenQuestScreenDates==="function")updateZenQuestScreenDates();
+      arrivalClassId=null;renderArrivalClasses();$("zqArrivalModal").querySelector(".zq-arrival-screen").scrollTop=0;if(typeof updateZenQuestScreenDates==="function")updateZenQuestScreenDates();
       $("zqArrivalChoice")?.classList.remove("show");
       $("zqArrivalModal")?.classList.add("show");
       $("zqArrivalModal")?.setAttribute("aria-hidden","false");
@@ -15096,6 +15239,7 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
     function chooseArrivalClass(id){
       arrivalClassId=String(id);const cls=v6Classes().find(c=>String(c.id)===arrivalClassId);if(!cls)return;
       setArrivalGroup("all");
+      $("zqArrivalModal").querySelector(".zq-arrival-screen").scrollTop=0;
       $("zqArrivalChoiceTitle").textContent=`Lancer ${cls.name||"la classe"}`;
       $("zqArrivalChoice")?.classList.add("show");
       $("zqArrivalChoice")?.setAttribute("aria-hidden","false");
@@ -15104,14 +15248,19 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
     function reopenArrivalGroupChoice(){
       const cls=v6Class();if(!cls)return;
       arrivalClassId=String(cls.id);renderArrivalClasses();setArrivalGroup(state.viewMode||"all");
+      $("zqArrivalModal").querySelector(".zq-arrival-screen").scrollTop=0;
       $("zqArrivalChoiceTitle").textContent=`Lancer ${cls.name||"la classe"}`;
       $("zqArrivalModal")?.classList.add("show");$("zqArrivalModal")?.setAttribute("aria-hidden","false");
       $("zqArrivalChoice")?.classList.add("show");$("zqArrivalChoice")?.setAttribute("aria-hidden","false");
     }
     function runAction(action){
-      if(action==="home")goTo("zqV6HomeDashboard","home");
-      if(action==="course")goTo("studentsGrid","course");
-      if(action==="followup")goTo("zqStudentFollowupPanel","followup");
+      if(action==="home")goTo("zqProfLaunch","home");
+      if(action==="course")goTo("zqProfCourse","home");
+      if(action==="classes"){
+        $("zqProfClasses").open=true;
+        goTo("zqProfClasses","home");
+      }
+      if(action==="followup")goTo("zqProfFollowup","followup");
       if(action==="projection"){setActive("projection");$("zqV6ProjectionHub")?.classList.add("show");}
       if(action==="classlife"){setActive("classlife");clickExisting("zqPPOpenBtn");}
       if(action==="tools"){setActive("tools");clickExisting("teacherToolsBtn");}
@@ -15125,9 +15274,19 @@ ${schoolMaterialsStudentHTML(fake.teacherRemarks||[],fake)}
       if(action==="lesson"){$("zqLessonModeModal")?.classList.add("show");$("zqLessonModeModal")?.setAttribute("aria-hidden","false");}
       if(action==="classreport"){clickExisting("zqPPOpenBtn");setTimeout(()=>clickExisting("zqPPOpenFullAnalytics"),220);}
       if(action==="end")clickExisting("endLessonBtn");
-      if(action==="sync")goTo("supabaseTeacherStatus","home");
+      if(action==="sync"){goTo("zqProfSync","home");$("zqProfSync").open=true;}
     }
-    document.addEventListener("click",e=>{const arrivalToggle=e.target.closest("[data-zq-arrival-toggle-class]");if(arrivalToggle){toggleArrivalClassVisibility(arrivalToggle.dataset.zqArrivalToggleClass);return;}const arrivalGroup=e.target.closest("[data-zq-arrival-group]");if(arrivalGroup){setArrivalGroup(arrivalGroup.dataset.zqArrivalGroup);return;}const arrival=e.target.closest("[data-zq-arrival-class]");if(arrival){chooseArrivalClass(arrival.dataset.zqArrivalClass);return;}const classCard=e.target.closest("[data-zq-class-id]");if(classCard){chooseV6Class(classCard.dataset.zqClassId);return;}const student=e.target.closest("[data-zq-student-id]");if(student){chooseV6Student(student.dataset.zqStudentId);return;}const nav=e.target.closest("[data-zq-v6-nav]");if(nav){runAction(nav.dataset.zqV6Nav);return;}const action=e.target.closest("[data-zq-v6-action]");if(action)runAction(action.dataset.zqV6Action);});
+    document.addEventListener("click",e=>{const arrivalToggle=e.target.closest("[data-zq-arrival-toggle-class]");if(arrivalToggle){toggleArrivalClassVisibility(arrivalToggle.dataset.zqArrivalToggleClass);return;}const arrivalGroup=e.target.closest("[data-zq-arrival-group]");if(arrivalGroup){setArrivalGroup(arrivalGroup.dataset.zqArrivalGroup);return;}const arrival=e.target.closest("[data-zq-arrival-class]");if(arrival){chooseArrivalClass(arrival.dataset.zqArrivalClass);return;}const classCard=e.target.closest("[data-zq-class-id]");if(classCard){chooseV6Class(classCard.dataset.zqClassId);$("zqProfClasses").open=false;$("zqProfClasses").querySelector("summary").focus({preventScroll:true});return;}const student=e.target.closest("[data-zq-student-id]");if(student){chooseV6Student(student.dataset.zqStudentId);return;}const nav=e.target.closest("[data-zq-v6-nav]");if(nav){runAction(nav.dataset.zqV6Nav);return;}const action=e.target.closest("[data-zq-v6-action]");if(action)runAction(action.dataset.zqV6Action);});
+    $("zqOpenOrganizeClass").addEventListener("click",()=>{
+      $("teacherToolsModal").classList.remove("show");
+      $("zqOrganizeClassModal").classList.add("show");
+      $("classSelect").focus();
+    });
+    $("zqCloseOrganizeClass").addEventListener("click",()=>{
+      $("zqOrganizeClassModal").classList.remove("show");
+      $("teacherToolsModal").classList.add("show");
+      $("zqOpenOrganizeClass").focus();
+    });
     $("studentArrivalBtn")?.addEventListener("click",openArrival);
     $("zqArrivalClose")?.addEventListener("click",closeArrival);
     $("zqArrivalChoiceBack")?.addEventListener("click",()=>{$("zqArrivalChoice")?.classList.remove("show");arrivalClassId=null;});
