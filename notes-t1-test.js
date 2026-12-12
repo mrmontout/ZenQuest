@@ -150,7 +150,7 @@
   const manualNames = document.createElement('textarea');
   const manualSave = document.createElement('button');
   const manualStatus = document.createElement('p');
-  manualLabel.textContent = 'Saisie manuelle · Un prénom par ligne, de la 1re à la 5e place';
+  manualLabel.textContent = 'De la 1re à la 5e place, une ligne par élève. Exemple avec note facultative : Léa 19,8';
   manualNames.rows = 5;
   manualNames.maxLength = 400;
   manualNames.style.cssText = 'display:block;width:100%;margin:8px 0;box-sizing:border-box;font:inherit';
@@ -228,6 +228,13 @@
     const cls = rewardsClass();
     if (!cls) return;
     const names = manualNames.value.split('\n').map(name => name.trim()).filter(Boolean);
+    if (names.some(line => {
+      const {grade} = manualWinner(line);
+      return grade < 0 || grade > 20;
+    })) {
+      manualStatus.textContent = 'La note doit être comprise entre 0 et 20.';
+      return;
+    }
     if (names.length > 5) {
       manualStatus.textContent = 'Saisis cinq prénoms au maximum.';
       return;
@@ -257,6 +264,17 @@
   };
   classSelect.onchange = rewardTerm.onchange = previewRewards;
 
+  function manualWinner(line) {
+    const match = line.match(/^(.+?)\s+([+-]?\d+(?:[,.]\d+)?)(?:\s*\/\s*20)?$/);
+    const name = match ? match[1].trim() : line;
+    const matches = rewardsClass().students.filter(student =>
+      student.name.trim().localeCompare(name, 'fr', {sensitivity:'accent'}) === 0);
+    const official = matches.length === 1
+      ? ranking.find(entry => entry.student === matches[0]) : null;
+    const grade = match ? Number(match[2].replace(',', '.')) : official?.grade;
+    return {name, grade, avatar:'🎓'};
+  }
+
   function winnerCard(winner, rank, isHero) {
     const card = document.createElement('div');
     card.className = isHero ? 'zq-reward-hero' : 'zq-reward-card';
@@ -264,6 +282,12 @@
     const label = document.createElement('span');
     label.textContent = (medals[rank - 1] || '⭐') + ' ' + rank + (rank === 1 ? 're' : 'e') + ' place';
     card.append(label, document.createTextNode(winner.avatar + ' ' + winner.name));
+    if (Number.isFinite(winner.grade)) {
+      const score = document.createElement('strong');
+      score.textContent = display(winner.grade);
+      score.style.cssText = 'display:inline-block;font-size:.82em;white-space:nowrap';
+      card.append(' ', score);
+    }
     return card;
   }
 
@@ -289,11 +313,12 @@
     previewRewards();
     if (start.disabled) return;
     winners = manualRanking.length
-      ? manualRanking.map(name => ({name, avatar:'🎓'}))
-      : ranking.slice(0,5).map(({student}) => ({
-      name:student.name,
-      avatar:student.avatar || '🎓'
-    }));
+      ? manualRanking.slice(0, 5).map(manualWinner)
+      : ranking.slice(0, 5).map(({student, grade}) => ({
+          name:student.name,
+          grade,
+          avatar:student.avatar || '🎓'
+        }));
     el('zqRewardsSubtitle').textContent = rewardsClass().name + ' · Trimestre ' + rewardTerm.value;
     setup.close();
     resetCeremony();
