@@ -140,6 +140,12 @@
     }).join('') + '</div></section>';
   const setup = el('zqRewardsSetup');
   const stage = el('zqRewardsStage');
+  const preview = el('zqRewardsPreview');
+  const previewPanel = document.createElement('details');
+  const previewToggle = document.createElement('summary');
+  previewToggle.textContent = 'Afficher la liste des lauréats';
+  preview.before(previewPanel);
+  previewPanel.append(previewToggle, preview);
   const classSelect = el('zqRewardsClass');
   const rewardTerm = el('zqRewardsTerm');
   const start = el('zqRewardsStart');
@@ -163,21 +169,35 @@
     return state.classes[classSelect.selectedIndex];
   }
 
-  function previewRewards() {
-    const cls = rewardsClass();
-    ranking = cls ? rankStudents(cls, rewardTerm.value) : [];
-    const items = ranking.slice(0, 5).map(({student, grade}) => {
+  function renderRewardNames() {
+    previewToggle.textContent = previewPanel.open ? 'Masquer la liste des lauréats' : 'Afficher la liste des lauréats';
+    const items = previewPanel.open ? ranking.slice(0, 5).map(({student, grade}) => {
       const row = document.createElement('li');
       row.textContent = student.name + ' · ' + display(grade);
       return row;
-    });
-    el('zqRewardsPreview').replaceChildren(...items);
+    }) : [];
+    preview.replaceChildren(...items);
+  }
+
+  function previewRewards() {
+    previewPanel.open = false;
+    const cls = rewardsClass();
+    ranking = cls ? rankStudents(cls, rewardTerm.value) : [];
+    renderRewardNames();
+    previewPanel.hidden = !ranking.length;
+    const count = Math.min(ranking.length, 5);
     const tiedAtCutoff = ranking.length > 5 && ranking[4].grade === ranking[5].grade;
     el('zqRewardsHint').textContent = tiedAtCutoff
       ? 'Égalité à la 5e place. Les élèves à égalité sont départagés par ordre alphabétique du prénom.'
-      : (items.length ? items.length + ' élève(s) à récompenser.' : 'Aucune note officielle saisie pour ce trimestre sur ce navigateur.');
-    start.disabled = !items.length;
+      : (count ? count + (count === 1 ? ' élève à récompenser.' : ' élèves à récompenser.') : 'Aucune note officielle saisie pour ce trimestre sur ce navigateur.');
+    start.disabled = !count;
   }
+
+  previewPanel.addEventListener('toggle', renderRewardNames);
+  setup.addEventListener('close', () => {
+    previewPanel.open = false;
+    renderRewardNames();
+  });
 
   el('zqRewardsOpen').onclick = () => {
     classSelect.replaceChildren(...state.classes.map(cls => new Option(cls.name, cls.id)));
