@@ -145,7 +145,21 @@
   const previewToggle = document.createElement('summary');
   previewToggle.textContent = 'Afficher la liste des lauréats';
   preview.before(previewPanel);
-  previewPanel.append(previewToggle, preview);
+  const manualForm = document.createElement('form');
+  const manualLabel = document.createElement('label');
+  const manualNames = document.createElement('textarea');
+  const manualSave = document.createElement('button');
+  const manualStatus = document.createElement('p');
+  manualLabel.textContent = 'Saisie manuelle · Un prénom par ligne, de la 1re à la 5e place';
+  manualNames.rows = 5;
+  manualNames.maxLength = 400;
+  manualNames.style.cssText = 'display:block;width:100%;margin:8px 0;box-sizing:border-box;font:inherit';
+  manualSave.className = 'btn outline';
+  manualSave.textContent = 'Enregistrer la liste';
+  manualStatus.setAttribute('role', 'status');
+  manualLabel.append(manualNames);
+  manualForm.append(manualLabel, manualSave, manualStatus);
+  previewPanel.append(previewToggle, preview, manualForm);
   const classSelect = el('zqRewardsClass');
   const rewardTerm = el('zqRewardsTerm');
   const start = el('zqRewardsStart');
@@ -154,6 +168,7 @@
   const confettiBox = el('zqRewardsConfetti');
   const medals = ['🥇', '🥈', '🥉'];
   let ranking = [];
+  let manualRanking = [];
   let winners = [];
   let announced = 0;
 
@@ -166,12 +181,26 @@
   }
 
   function rewardsClass() {
-    return state.classes[classSelect.selectedIndex];
+    return state.classes.find(cls => String(cls.id) === classSelect.value);
+  }
+
+  function manualKey(cls) {
+    return 'zenquest-rewards-manual:' + rewardTerm.value + ':' + cls.id;
+  }
+
+  function readManualRanking(cls) {
+    try {
+      return (localStorage.getItem(manualKey(cls)) || '').split('\n').filter(Boolean);
+    } catch {
+      return [];
+    }
   }
 
   function renderRewardNames() {
-    previewToggle.textContent = previewPanel.open ? 'Masquer la liste des lauréats' : 'Afficher la liste des lauréats';
-    const items = previewPanel.open ? ranking.slice(0, 5).map(({student, grade}) => {
+    previewToggle.textContent = previewPanel.open ? 'Masquer la liste des lauréats' : 'Afficher ou saisir les lauréats';
+    manualNames.value = previewPanel.open ? manualRanking.join('\n') : '';
+    manualStatus.textContent = '';
+    const items = previewPanel.open && !manualRanking.length ? ranking.slice(0, 5).map(({student, grade}) => {
       const row = document.createElement('li');
       row.textContent = student.name + ' · ' + display(grade);
       return row;
@@ -183,15 +212,36 @@
     previewPanel.open = false;
     const cls = rewardsClass();
     ranking = cls ? rankStudents(cls, rewardTerm.value) : [];
+    manualRanking = cls ? readManualRanking(cls) : [];
     renderRewardNames();
-    previewPanel.hidden = !ranking.length;
-    const count = Math.min(ranking.length, 5);
-    const tiedAtCutoff = ranking.length > 5 && ranking[4].grade === ranking[5].grade;
+    previewPanel.hidden = !cls;
+    const count = manualRanking.length || Math.min(ranking.length, 5);
+    const tiedAtCutoff = !manualRanking.length && ranking.length > 5 && ranking[4].grade === ranking[5].grade;
     el('zqRewardsHint').textContent = tiedAtCutoff
       ? 'Égalité à la 5e place. Les élèves à égalité sont départagés par ordre alphabétique du prénom.'
-      : (count ? count + (count === 1 ? ' élève à récompenser.' : ' élèves à récompenser.') : 'Aucune note officielle saisie pour ce trimestre sur ce navigateur.');
+      : (count ? count + (count === 1 ? ' élève à récompenser.' : ' élèves à récompenser.') : 'Aucun lauréat pour ce trimestre. Tu peux saisir les prénoms dans le volet.');
     start.disabled = !count;
   }
+
+  manualForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const cls = rewardsClass();
+    if (!cls) return;
+    const names = manualNames.value.split('\n').map(name => name.trim()).filter(Boolean);
+    if (names.length > 5) {
+      manualStatus.textContent = 'Saisis cinq prénoms au maximum.';
+      return;
+    }
+    try {
+      if (names.length) localStorage.setItem(manualKey(cls), names.join('\n'));
+      else localStorage.removeItem(manualKey(cls));
+    } catch {
+      manualStatus.textContent = 'Enregistrement impossible sur ce navigateur.';
+      return;
+    }
+    previewRewards();
+    start.focus();
+  });
 
   previewPanel.addEventListener('toggle', renderRewardNames);
   setup.addEventListener('close', () => {
@@ -237,8 +287,10 @@
 
   start.onclick = () => {
     previewRewards();
-    if (!ranking.length) return;
-    winners = ranking.slice(0,5).map(({student}) => ({
+    if (start.disabled) return;
+    winners = manualRanking.length
+      ? manualRanking.map(name => ({name, avatar:'🎓'}))
+      : ranking.slice(0,5).map(({student}) => ({
       name:student.name,
       avatar:student.avatar || '🎓'
     }));
