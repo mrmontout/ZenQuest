@@ -1,0 +1,68 @@
+/* Shared landscape and controls for the teacher's workspaces. */
+.service-shell[open] {
+ display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;height:100%;
+ max-width:none;max-height:none;border:0;border-radius:0;padding:0;
+ background:linear-gradient(120deg,#00333388,#16413830),url(canopy.png) center/cover;
+}
+.service-shell iframe{width:100%;height:100%;border:0}
+.service-nav{display:flex;align-items:center;gap:clamp(8px,2vw,24px);padding:8px 3vw;background:#063a39ed;color:white;box-shadow:0 6px 26px #00262840}
+.service-nav button{background:#ffffff18;color:white;border:1px solid #ffffff55}
+.service-nav small{color:#91f0ce;font-weight:800;display:block}
+.service-nav strong{font-size:clamp(16px,2vw,23px)}
+.service-nav img{width:78px;height:60px;object-fit:contain;margin-left:auto;filter:drop-shadow(0 5px 5px #002b29aa)}
+.service-loading{place-self:center;grid-area:2/1;background:#fffdf3;color:#104542;padding:20px;border-radius:20px;max-width:90vw}
+.service-shell iframe{grid-area:2/1}
+body.service-page,html:has(body.service-page){background:transparent!important}
+body.service-page::before,body.service-page::after{display:none!important}
+.service-page .modal.show{background:#042c3026!important;backdrop-filter:none!important;padding:clamp(6px,2vw,24px)}
+.service-page .modal.show:has(~.modal.show),.service-page .modal.show .modal.show{background:#03292777!important}
+.service-page .modal.show>.modal-card,#zqFollowupModal>div,dialog:is(#panel,#zqOfficialGradesDialog,#zqWorkshop){
+ border-radius:26px!important;border:1px solid #fffc!important;
+ background:linear-gradient(145deg,#fffef7,#f3fbf7)!important;color:#103d39;
+ box-shadow:0 24px 70px #032d3244,inset 0 4px #19aa8f!important;
+ font-family:Inter,system-ui,sans-serif;scrollbar-color:#77b7a4 transparent;
+}
+.service-page .modal.show>.modal-card{max-height:96dvh!important;max-width:100%;box-sizing:border-box}
+.service-page :is(.modal-header,#zqElectionModal .modal-card>div:first-child){background:#fffef7!important;flex-wrap:wrap;gap:10px;border-bottom:1px solid #cce4da;padding-bottom:14px!important}
+.service-page :is(.modal-card,.box) :is(h2,h3),#panel h2{color:#073f3b;letter-spacing:-.035em;font-weight:850}
+.service-page :is(.modal-card,#studentApp) .box,#panel .organize-piece{background:white;border:1px solid #cde4da;border-radius:19px;padding:16px;box-shadow:0 6px 16px #104a3709}
+.service-page :is(.modal-card,#studentApp) :is(.btn,button),#zqFollowupModal button{border-radius:14px!important;font:750 15px/1.35 system-ui;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.service-page .modal-card .btn:is(.primary,.green),.service-page .zq-pp-nav button.active,#panel .primary{background:linear-gradient(115deg,#007866,#00869b)!important;border-color:transparent!important;color:white!important}
+.service-page .modal-card .btn.outline{color:#105651;background:white;border:1px solid #bbdcd1}
+.service-page button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 5px 12px #004a4222}
+.service-page .modal-card :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea),#panel :is(input,textarea,select){border-radius:13px;border:1px solid #b6d6c9;background:#fff;color:#103d39;padding:12px;max-width:100%}
+.service-page :focus-visible{outline:3px solid #efa824;outline-offset:2px}
+.service-page #zqPPNav{background:linear-gradient(#033e39da,#003837ef),url(canopy.png) center/cover;padding:14px;border-radius:19px}
+.service-page #zqPPNav button{color:white;padding:13px}
+.service-page #lastScoreAdjustChoices{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:8px}
+.service-page .last-score-choice{font-size:20px!important;min-height:50px}
+.service-page #lastScoreAdjustSubtitle{font-weight:750;color:#006e60;font-size:18px}
+#panel .row:first-child{border-bottom:1px solid #cce4da;padding-bottom:12px}
+#panel .row:first-child:before{content:'';background:url(ara.webp) center/contain no-repeat;flex:0 0 58px;height:48px}
+#panel .row:first-child>*:first-child{margin-right:auto}
+#panel .organize-piece{margin-top:12px}
+#panel .organize-piece h3{margin:0}
+@media(min-width:740px){#panel .organize-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+@media(max-width:600px){.service-nav img{width:48px;height:46px}.service-nav button{padding:9px}.service-page .modal.show>.modal-card{padding:13px!important;border-radius:18px!important}.service-page #lastScoreAdjustChoices{grid-template-columns:repeat(4,1fr)!important}.service-page .modal-header{position:static!important}#panel .row:first-child:before{flex-basis:38px}}
+@media(prefers-reduced-motion:no-preference){
+ .service-nav img{animation:glide-in 1.15s ease-out both}
+ .service-page .modal.show>.modal-card,#panel[open]{animation:open-card .29s ease-out}
+ @keyframes glide-in{from{transform:translateX(-22vw) translateY(-30px) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+ @keyframes open-card{from{opacity:0;transform:perspective(900px) translateY(15px) rotateX(-4deg)}to{opacity:1;transform:none}}
+}
+.rules-deck[open]{box-sizing:border-box;display:grid;grid-template-rows:auto 1fr auto;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:clamp(14px,4vw,60px);border:0;color:#fff;background:linear-gradient(110deg,#06352ef2,#07382bc7),url(canopy.png) center/cover}
+.rules-deck header,.rules-deck footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rules-deck button{border:0;border-radius:20px;padding:12px 18px;font-weight:800;color:#074439;background:#e6fff0}
+.rules-deck article{align-self:center;max-height:68vh;overflow:auto;text-align:center;padding:2vw;font-size:clamp(24px,4.4vw,72px);line-height:1.2}
+.rules-deck article div,.rules-deck article p{color:inherit!important;font-size:inherit!important}.rules-deck article p{font-size:.63em!important}.rules-deck article strong{color:#ffe598}
+/* Embedded student activities keep their response handlers and cloud persistence. */
+body.student-activity-only{margin:0!important;padding:0!important;background:transparent!important}
+.student-activity-only #authenticatedStudentView{padding:0!important;margin:0!important}
+.student-activity-only :is(header,nav,.student-tabs,.student-hero,.student-header){display:none!important}
+.student-activity-only .student-dashboard>:not(#zqStudentPPBlock){display:none!important}
+.student-activity-only #zqStudentPPBlock{margin:0!important;border:0!important;border-radius:22px!important;padding:clamp(16px,4vw,36px)!important;background:linear-gradient(140deg,#e1f6ee,#f5faf9)!important;color:#103e37}
+.student-activity-only #zqStudentPPBlock h2{color:#064d46;font:850 clamp(22px,4vw,34px)/1.2 system-ui}
+.student-activity-only #zqStudentPPBlock :is(button,input,textarea,select){border-radius:14px!important;font-family:system-ui;max-width:100%}
+.student-activity-only #zqStudentPPBlock .btn.primary{background:linear-gradient(115deg,#007866,#00869b)!important;color:white!important}
+.student-activity-only #zqStudentPPBlock .zq-pp-question{border-radius:18px!important;box-shadow:0 6px 20px #064d4610}
+.student-activity-only #zqStudentPPBlock textarea{font-size:16px!important;min-height:110px}

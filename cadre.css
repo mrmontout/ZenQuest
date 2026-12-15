@@ -1,0 +1,43 @@
+.zreader{background:#193b3c;color:white;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;line-height:1.2;font-family:system-ui,sans-serif}
+.zreader [hidden],.zreader[hidden],.zclassic .zroll,.zclassic .ztools>:not([data-zf=native]){display:none!important}
+.zreader iframe{width:100%;flex:1}
+.ztools,.zpalette{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px;flex-shrink:0;background:#0a2e30}
+.ztools{border-top:1px solid #fff2;flex-wrap:wrap}
+.zreader button,.zreader input{border:0;padding:5px 10px;font:650 14px/1.1 system-ui;min-height:33px;min-width:33px;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:none;background:#ffffff14;color:white;border-radius:10px;margin:0}
+.zreader button:hover,.zreader button[aria-pressed=true]{color:#102f30;background:#dbfa86;transform:none}
+.ztools button[data-zf=draw]{border:1px solid #dcfc82}
+.ztools button i{border:2px solid currentColor;width:18px;height:13px;border-radius:3px}
+.ztools input{width:45px;padding:4px;text-align:center;appearance:textfield}
+.ztools input::-webkit-inner-spin-button{appearance:none}
+.ztools b{font-size:13px;padding:0 6px}
+.ztools span{height:20px;border-left:1px solid #fff3;margin:0 6px}
+.zroll{position:relative;overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;overflow-anchor:none;scrollbar-color:#80ada9 #143b3c}
+.zpaper{margin:auto;display:grid;grid-template-columns:100%;gap:12px;padding:8px 0}
+.zsheet{background:white;position:relative;overflow:hidden;isolation:isolate;box-shadow:0 3px 8px #0005;user-select:none;-webkit-user-select:none}
+.zsheet canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.zdrawing,.zrect{touch-action:none}
+.zdrawing,.zdrawing *{cursor:crosshair!important}
+.zrect{position:absolute;box-sizing:border-box;cursor:move;border:clamp(3px,.3vw,6px) solid var(--line);border-radius:8px;box-shadow:0 0 0 1px #002d352f,0 0 10px color-mix(in srgb,var(--line) 32%,transparent)}
+.zoff .zrect{display:none}
+.zchosen{z-index:2}
+.zspot{z-index:1;box-shadow:0 0 0 300vmax #031820aa;transition:box-shadow .24s}
+.zchosen i{position:absolute;width:25px;height:25px;display:grid;place-items:center}
+.zchosen i:after{content:'';border-radius:50%;background:white;width:11px;height:11px;border:3px solid var(--line);box-shadow:0 1px 5px #002a3c55}
+.zchosen [data-edge^=n]{top:-14px}.zchosen [data-edge^=s]{bottom:-14px}
+.zchosen [data-edge$=w]{left:-14px}.zchosen [data-edge$=e]{right:-14px}
+.zchosen [data-edge=nw],.zchosen [data-edge=se]{cursor:nwse-resize}
+.zchosen [data-edge=ne],.zchosen [data-edge=sw]{cursor:nesw-resize}
+.zpalette,.zhint{position:absolute;z-index:4;border:1px solid #ffffff47;box-shadow:0 6px 21px #0021274a;border-radius:15px}
+.zpalette{max-width:calc(100% - 8px);gap:2px}
+.zpalette button{padding:3px 5px;min-height:36px}
+.zpalette i{border-radius:50%;width:19px;height:19px;box-shadow:inset 0 0 0 1px #0002}
+.zpalette img{width:38px;height:29px;object-fit:contain}
+.zpalette svg{width:20px;height:20px;fill:none;stroke:#ff8c84;stroke-width:2}
+.zguest{position:absolute;width:82px;height:auto;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 2px #00282840);transform-origin:47% 60%}
+.zhint{background:#062f31ed;color:#fff;bottom:15px;left:50%;transform:translateX(-50%);padding:10px 18px;font-size:15px;pointer-events:none;text-align:center;width:max-content;max-width:95%}
+@media(prefers-reduced-motion:no-preference){.zguest{animation:zlook 5s infinite}.zpalette{animation:zpop .2s ease-out}}
+@keyframes zlook{0%,55%,85%,100%{rotate:0deg}65%,73%{rotate:-9deg}}
+@keyframes zpop{from{transform:translateY(-4px) scale(.96)}}
+@media(max-width:720px){.zreader button{font-size:12px;padding:4px 6px}.ztools span{display:none}.ztools{gap:3px}.zpalette button{padding:3px}}
+
+.zannotating .zroll,.zannotating .zpalette,.zannotating .zguest{display:none!important}.zannotating .ztools [data-zf=draw],.zannotating .ztools [data-zf=hide],.zannotating .ztools [data-zf=minus],.zannotating .ztools [data-zf=plus],.zannotating .ztools [data-zf=fit],.zannotating .ztools [data-zf=native]{display:none}.zannotating iframe{min-height:0;border:0}

@@ -1,0 +1,31 @@
+.zk-entry,.zk-map{background:linear-gradient(100deg,#062f32dd,#09393935 65%,#062d32bb),url(river.png) center/cover;color:white}
+button.zk-entry{display:flex;align-items:center;text-align:left;width:100%;margin:16px 0;padding:12px clamp(10px,2vw,26px);gap:14px;border:0;border-radius:22px;box-shadow:0 6px 16px #042d3220}
+.zk-entry img{width:clamp(48px,7vw,86px)}
+.zk-entry strong{display:block;font-size:clamp(17px,2vw,23px)}
+.zk-entry b{margin-left:auto;color:#ffe298}
+.zk-entry small,.zk-story small{font-weight:800;letter-spacing:.07em;text-transform:uppercase;font-size:11px}
+.zk-head{display:flex;justify-content:space-between;margin:12px 0;font-weight:800}
+.zk-map{position:relative;isolation:isolate;height:clamp(225px,35vh,350px);overflow:hidden;border-radius:22px;background-position:calc(var(--step)*33.33%) center}
+.zk-map svg{position:absolute;inset:0;width:100%;height:100%}
+.zk-map button{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);background:transparent;padding:0;border:0;box-shadow:none;width:24%;min-height:44px}
+.zk-map button:hover{transform:translate(-50%,-50%)}
+.zk-map button b{border-radius:50%;background:#ffdf75;color:#332505;width:40px;line-height:40px;font-size:21px;box-shadow:0 3px 8px #0005}
+.zk-map button[aria-current=step] b{outline:3px solid white;outline-offset:3px}
+.zk-map button:disabled{opacity:1}
+.zk-map button:disabled b{background:#163d40;color:white;font-size:15px}
+.zk-map button span{position:absolute;top:calc(100% + 6px);background:#042d31ed;color:white;border-radius:9px;padding:3px 6px;font-size:clamp(11px,2vw,15px)}
+.zk-map img{position:absolute;width:clamp(54px,9vw,84px);height:22%;object-fit:contain;top:var(--pos);transform:translate(-50%,-100%);pointer-events:none;animation:zk-fly .65s ease-out}
+.zk-story{padding:18px 4px;animation:zk-read .36s ease-out}
+.zk-story h2,.zk-story p{margin:5px 0}
+.zk-story small{color:#097059}
+button.zk-scene{position:absolute;z-index:3;inset:0 -4px;display:flex;justify-content:center;align-items:center;gap:12px;width:calc(100% + 8px);height:100%;min-height:0;padding:0 8px;border:0;border-radius:30px;background:linear-gradient(100deg,#073839,#087163);color:#fff7c9;font:800 clamp(14px,2.4vw,31px)/1.05 system-ui;animation:zk-visit 4.5s both}
+.zk-scene img{height:100%;max-width:16%;object-fit:contain}
+@keyframes zk-visit{0%,100%{opacity:0;transform:translateY(-8px)}10%,88%{opacity:1;transform:none}}
+@keyframes zk-fly{from{transform:translate(-140%,-75%) rotate(-12deg);opacity:0}}
+@keyframes zk-read{from{opacity:0;transform:translateY(7px)}}
+@media(max-width:600px){button.zk-entry{gap:7px;flex-wrap:wrap}.zk-entry b{font-size:13px}.zk-entry small{letter-spacing:0;font-size:10px}.zk-map button span{padding:3px}.zk-map img{height:18%}}
+@media(prefers-reduced-motion:reduce){.zk-scene,.zk-map img,.zk-story{animation:none!important}.zk-scene img,.zk-entry img,.zk-map img{display:none}}
+.board .greeting h1:has(.zk-scene){width:min(65vw,640px)}
+.board .greeting h1:has(.zk-scene) span{visibility:hidden}
+button.zk-scene{font-size:clamp(13px,min(2.4vw,3vh),31px);text-shadow:none;letter-spacing:normal}
+h1 .zk-old{visibility:hidden;animation:none!important;display:block!important}

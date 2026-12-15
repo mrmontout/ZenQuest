@@ -1,0 +1,263 @@
+(() => {
+  const el = id => document.getElementById(id);
+  const dialog = el('zqOfficialGradesDialog');
+  const date = el('zqT1Date');
+  const rows = el('zqT1Rows');
+  const status = el('zqT1Status');
+  const term = el('zqGradeTerm');
+  const terms = ['1','2','3'];
+  const defaultDate = '2026-12-07';
+  const keyFor = (cls, trimester) => 'zenquest-test-t' + trimester + '-scheduled:' + cls.id;
+  let selectedClass;
+
+  function read(cls, trimester = term.value) {
+    const empty = {date:trimester === '1' ? defaultDate : '', grades:{}};
+    try {
+      return JSON.parse(localStorage.getItem(keyFor(cls,trimester))) || empty;
+    } catch {
+      return empty;
+    }
+  }
+
+  function visibleGrade(record, id, now = Date.now()) {
+    const grade = record.grades[id];
+    const release = Date.parse(record.date + 'T00:00:00-03:00');
+    return Number.isFinite(grade) && now >= release ? grade : null;
+  }
+
+  const display = grade => grade === null ? 'Bientôt disponible' : grade.toLocaleString('fr-FR') + '/20';
+
+  function save(record) {
+    try {
+      localStorage.setItem(keyFor(selectedClass,term.value),JSON.stringify(record));
+      status.textContent = 'Enregistré sur ce navigateur.';
+      for (const preview of rows.querySelectorAll('small')) {
+        preview.textContent = display(visibleGrade(record,preview.dataset.studentId));
+      }
+    } catch {
+      status.textContent = 'Enregistrement impossible sur ce navigateur.';
+    }
+  }
+
+  function renderTeacher() {
+    const record = read(selectedClass);
+    el('zqT1Class').textContent = selectedClass.name;
+    date.value = record.date;
+    status.textContent = '';
+    rows.replaceChildren();
+    for (const student of selectedClass.students) {
+      const row = document.createElement('label');
+      const name = document.createElement('span');
+      const input = document.createElement('input');
+      const preview = document.createElement('small');
+      name.textContent = student.name;
+      input.inputMode = 'decimal';
+      input.placeholder = '/20';
+      input.value = record.grades[student.id]?.toLocaleString('fr-FR') ?? '';
+      preview.dataset.studentId = student.id;
+      preview.textContent = display(visibleGrade(record,student.id));
+      row.append(name,input,preview);
+      rows.append(row);
+      input.onchange = () => {
+        const value = input.value.trim();
+        const grade = Number(value.replace(',', '.'));
+        if (value && (!/^\d+(?:[.,]\d+)?$/.test(value) || grade < 0 || grade > 20)) {
+          status.textContent = 'Entre une note entre 0 et 20.';
+          input.setAttribute('aria-invalid','true');
+          return;
+        }
+        input.removeAttribute('aria-invalid');
+        const updated = read(selectedClass);
+        if (value) updated.grades[student.id] = grade;
+        else delete updated.grades[student.id];
+        save(updated);
+      };
+    }
+  }
+
+  term.onchange = renderTeacher;
+  el('zqOpenOfficialGrades').onclick = () => {
+    selectedClass = currentClass();
+    if (!selectedClass) return;
+    renderTeacher();
+    dialog.showModal();
+  };
+
+  date.onchange = () => {
+    save({...read(selectedClass),date:date.value});
+  };
+
+  const seenKey = (cls, student, trimester) => 'zenquest-seen-note:' + JSON.stringify([cls.id,student.id,trimester]);
+  function published(cls, student) {
+    return terms.map(trimester => {
+      const record = cls?.id ? read(cls,trimester) : {grades:{}};
+      return {trimester, grade:visibleGrade(record,student.id), date:record.date};
+    });
+  }
+  const signature = note => JSON.stringify([note.date,note.grade]);
+  window.zqOfficialGradeBadge = (cls, student) => {
+    try {
+      const unread = published(cls,student).filter(note => note.grade !== null &&
+        localStorage.getItem(seenKey(cls,student,note.trimester)) !== signature(note)).length;
+      return unread ? '<span id="zqOfficialGradeBadge" class="zq-term-badge" aria-label="Nouvelles notes officielles">' + unread + '</span>' : '';
+    } catch { return ''; }
+  };
+  window.zqOfficialGradesSeen = (cls, student) => {
+    try {
+      for (const note of published(cls,student)) {
+        if (note.grade !== null) localStorage.setItem(seenKey(cls,student,note.trimester),signature(note));
+      }
+      el('zqOfficialGradeBadge')?.remove();
+    } catch {}
+  };
+  function feedback(grade) {
+    if (grade >= 18) return ['🏆', 'Super trimestre !', 'Bravo pour ton implication. Garde le cap !'];
+    if (grade >= 16) return ['🌟', 'Très beau trimestre !', 'Continue sur ta lancée.'];
+    if (grade >= 15) return ['💪', 'Bien joué !', 'Tu es proche de 16. Choisis une habitude à garder au prochain trimestre.'];
+    if (grade >= 12) return ['🌿', 'Tu peux encore progresser !', 'Choisis un petit objectif pour le prochain cours, par exemple préparer ton matériel avant de commencer.'];
+    return ['🧭', 'Un nouveau départ t’attend', 'Choisis une chose à essayer au prochain cours. Tu peux aussi demander de l’aide à ton professeur.'];
+  }
+
+  const confetti = Array.from({length:14}, (_, i) =>
+    '<i style="--x:' + (8+i*6) + '%;--delay:' + (i%5)*36 + 'ms;--hue:' + (i*57)%360 + '"></i>'
+  ).join('');
+  window.zqOfficialT1History = (cls, student) => '<section class="zq-term-section"><h3>Mes notes officielles</h3><div class="zq-term-grid">' +
+    published(cls,student).map(({trimester,grade}) => {
+      const title = 'Trimestre ' + trimester;
+      if (grade === null) {
+        return '<article class="zq-term-card"><span class="zq-term-icon" aria-hidden="true">🔒</span><b>' +
+          title + '</b><strong>Bientôt disponible</strong></article>';
+      }
+      const [icon, headline, message] = feedback(grade);
+      const explanation = trimester === '1'
+        ? 'Cette note tient compte des notes d’implication avant la Toussaint et avant Noël, ainsi que de l’ajustement du professeur.'
+        : 'Note officielle après ajustement du professeur.';
+      return '<details class="zq-term-card is-published"><summary><span class="zq-term-icon" aria-hidden="true">' +
+        icon + '</span><b>' + title + '</b><strong>' + display(grade) +
+        '</strong><span class="zq-term-action"><span>Découvrir mon bilan</span><span>Refermer le bilan</span></span></summary>' +
+        '<div class="zq-term-feedback">' + (grade >= 15 ? '<span class="zq-term-confetti" aria-hidden="true">' + confetti + '</span>' : '') +
+        '<h4>' + headline + '</h4><p>' + message + '</p><small>' + explanation + '</small></div></details>';
+    }).join('') + '</div></section>';
+  const setup = el('zqRewardsSetup');
+  const stage = el('zqRewardsStage');
+  const classSelect = el('zqRewardsClass');
+  const rewardTerm = el('zqRewardsTerm');
+  const start = el('zqRewardsStart');
+  const next = el('zqRewardsNext');
+  const reveal = el('zqRewardsReveal');
+  const confettiBox = el('zqRewardsConfetti');
+  const medals = ['🥇', '🥈', '🥉'];
+  let ranking = [];
+  let winners = [];
+  let announced = 0;
+
+  function rankStudents(cls, trimester) {
+    const {grades = {}} = read(cls, trimester);
+    return cls.students
+      .map(student => ({student, grade:grades?.[student.id]}))
+      .filter(({grade}) => Number.isFinite(grade) && grade >= 0 && grade <= 20)
+      .sort((a,b) => b.grade - a.grade || a.student.name.localeCompare(b.student.name, 'fr'));
+  }
+
+  function rewardsClass() {
+    return state.classes[classSelect.selectedIndex];
+  }
+
+  function previewRewards() {
+    const cls = rewardsClass();
+    ranking = cls ? rankStudents(cls, rewardTerm.value) : [];
+    const items = ranking.slice(0, 5).map(({student, grade}) => {
+      const row = document.createElement('li');
+      row.textContent = student.name + ' · ' + display(grade);
+      return row;
+    });
+    el('zqRewardsPreview').replaceChildren(...items);
+    const tiedAtCutoff = ranking.length > 5 && ranking[4].grade === ranking[5].grade;
+    el('zqRewardsHint').textContent = tiedAtCutoff
+      ? 'Égalité à la 5e place. Les élèves à égalité sont départagés par ordre alphabétique du prénom.'
+      : (items.length ? items.length + ' élève(s) à récompenser.' : 'Aucune note officielle saisie pour ce trimestre sur ce navigateur.');
+    start.disabled = !items.length;
+  }
+
+  el('zqRewardsOpen').onclick = () => {
+    classSelect.replaceChildren(...state.classes.map(cls => new Option(cls.name, cls.id)));
+    if (currentClass()) classSelect.value = currentClass().id;
+    previewRewards();
+    setup.showModal();
+  };
+  classSelect.onchange = rewardTerm.onchange = previewRewards;
+
+  function winnerCard(winner, rank, isHero) {
+    const card = document.createElement('div');
+    card.className = isHero ? 'zq-reward-hero' : 'zq-reward-card';
+    card.dataset.rank = rank;
+    const label = document.createElement('span');
+    label.textContent = (medals[rank - 1] || '⭐') + ' ' + rank + (rank === 1 ? 're' : 'e') + ' place';
+    card.append(label, document.createTextNode(winner.avatar + ' ' + winner.name));
+    return card;
+  }
+
+  function resetCeremony() {
+    announced = 0;
+    confettiBox.replaceChildren();
+    reveal.textContent = '✨';
+    el('zqRewardsHeading').textContent = 'Cérémonie des récompenses';
+    next.textContent = 'Révéler la ' + winners.length + (winners.length === 1 ? 're' : 'e') + ' place';
+  }
+
+  function celebrate() {
+    for (let i = 0; i < 42; i++) {
+      const piece = document.createElement('i');
+      piece.style.setProperty('--x', Math.random() * 100 + '%');
+      piece.style.setProperty('--color', ['#ffd873','#6ce5ce','#ff97b0','#a2bcff'][i % 4]);
+      piece.style.setProperty('--delay', Math.random() * .5 + 's');
+      confettiBox.append(piece);
+    }
+  }
+
+  start.onclick = () => {
+    previewRewards();
+    if (!ranking.length) return;
+    winners = ranking.slice(0,5).map(({student}) => ({
+      name:student.name,
+      avatar:student.avatar || '🎓'
+    }));
+    el('zqRewardsSubtitle').textContent = rewardsClass().name + ' · Trimestre ' + rewardTerm.value;
+    setup.close();
+    resetCeremony();
+    stage.showModal();
+    next.focus();
+  };
+
+  next.onclick = () => {
+    if (announced > winners.length) {
+      resetCeremony();
+      return;
+    }
+    const rank = winners.length - announced++;
+    if (rank > 0) {
+      reveal.replaceChildren(winnerCard(winners[rank - 1], rank, true));
+      next.textContent = rank > 2 ? 'Révéler la ' + (rank - 1) + 'e place'
+        : rank === 2 ? 'Révéler la 1re place' : 'Voir le palmarès';
+      if (rank === 1) celebrate();
+      return;
+    }
+    const podium = document.createElement('div');
+    podium.className = 'zq-reward-podium';
+    for (const index of [3, 1, 0, 2, 4]) {
+      if (winners[index]) podium.append(winnerCard(winners[index], index + 1, false));
+    }
+    el('zqRewardsHeading').textContent = 'Bravo à vous !';
+    reveal.replaceChildren(podium);
+    next.textContent = 'Rejouer la cérémonie';
+  };
+
+  stage.addEventListener('close', () => {
+    winners = [];
+    reveal.replaceChildren();
+    confettiBox.replaceChildren();
+    previewRewards();
+    setup.showModal();
+    start.focus();
+  });
+})();

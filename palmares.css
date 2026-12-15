@@ -1,0 +1,23 @@
+.rq{color:#093e39;font-size:15px}
+.rq-sky,.rq-mine{background:linear-gradient(110deg,#083334 5%,#00534bbb),url(river.png) center 64%/cover;color:#fffde8;display:flex;align-items:center;gap:12px;padding:17px;border-radius:17px;flex-wrap:wrap;justify-content:space-between}
+.rq-sky strong,.rq-mine>div{display:flex;align-items:center;gap:7px}
+.rq-sky span{color:#e4ff91;font-size:14px;font-weight:700}
+.rq svg,.rq-mine svg{width:26px;height:26px;stroke:#ffda77;fill:none;stroke-width:1.75}
+.rq-mine{margin:12px 0;justify-content:start;flex-wrap:nowrap;font-weight:700;text-align:left}
+.rq-mine>div{display:block;flex:1}
+.rq-mine b{font-size:clamp(17px,2vw,24px);color:#e4ff91;white-space:nowrap}
+.rq-mine small{display:block;color:#ceeee5;font-size:13px;font-weight:500;line-height:1.35}
+.rq details{margin:10px 0;line-height:1.5;text-align:left}
+.rq summary{cursor:pointer;font-weight:700;color:#07695e;padding:6px 0}
+.rq table{width:100%;border-spacing:0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rq td,.rq th{text-align:center;border-bottom:1px solid #dfece7;padding:9px 5px}
+.rq th:nth-child(2){text-align:left;overflow-wrap:anywhere;max-width:180px}
+.rq thead th{color:#4b6c66;font-size:13px}
+.rq tr:nth-child(odd) td,.rq tr:nth-child(odd) th[scope]{background:#e5f6ef69}
+.rq td span{display:inline-block;border-radius:30px;padding:5px 8px;font-weight:800}
+.rq .rank1{background:#ffdf80;color:#6b4100}.rq .rank2{background:#dce7ed;color:#335367}.rq .rank3{background:#ffdbc1;color:#873f19}
+.rq small{display:block;font-weight:500}.rq small,.rq-lack{color:#974010}
+.rq td b{font-size:1.13em;color:#006b5d}
+.rq-send{position:sticky;bottom:-1px;background:#f8fffb;padding:8px;display:flex;align-items:center;gap:8px;border-block-start:1px solid #c1e6d9;flex-wrap:wrap;border-radius:12px}
+.rq-send p{flex:1 1 200px;margin:0;font-size:13px;line-height:1.45;text-align:left}.rq-send p:empty{display:none}
+@media(max-width:540px){.rq,.rq-mine{font-size:13px}.rq td,.rq th{padding:9px 2px}.rq td span{padding:4px}.rq thead th{font-size:11px}.rq-sky,.rq-mine{padding:10px;gap:6px}.rq-send button{width:100%}.rq-mine svg{display:none}}
